@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国象棋 - 复盘模式</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 1200px;
+            width: 100%;
+            height: 800px;
+        }
+        .record-list-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #eee;
+            padding-right: 20px;
+            min-width: 300px;
+        }
+        .record-list-header {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .record-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .record-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+        .record-item:hover {
+            background: #eef2ff;
+            transform: translateX(5px);
+        }
+        .record-item.active {
+            background: #e0e7ff;
+            border-left-color: #667eea;
+        }
+        .record-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .record-result {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .win { color: #c00; }
+        .lose { color: #333; }
+        
+        .board-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .board {
+            position: relative;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(255, 248, 220, 0.4) 0%, transparent 70%),
+                repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(139, 69, 19, 0.03) 3px, rgba(139, 69, 19, 0.03) 6px),
+                repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(139, 69, 19, 0.03) 3px, rgba(139, 69, 19, 0.03) 6px),
+                linear-gradient(135deg, #e8d5bc 0%, #d4c4a8 30%, #c8b494 70%, #b8a484 100%);
+            border: 25px solid #654321;
+            border-image: 
+                linear-gradient(145deg, 
+                    #4a2f0f 0%, 
+                    #654321 25%, 
+                    #8b5a3c 50%, 
+                    #654321 75%, 
+                    #3d2514 100%) 1;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 
+                0 0 0 3px rgba(139, 69, 19, 0.3),
+                0 0 0 6px rgba(205, 133, 63, 0.2),
+                0 20px 60px rgba(0,0,0,0.5),
+                inset 0 2px 8px rgba(255, 248, 220, 0.4),
+                inset 0 -2px 8px rgba(0, 0, 0, 0.2);
+            width: 540px;
+            height: 600px;
+            box-sizing: content-box;
+        }
+        .board::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 1px solid rgba(139, 69, 19, 0.2);
+            border-radius: 4px;
+            pointer-events: none;
+        }
+        .board::after {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            background: 
+                linear-gradient(90deg, transparent 48%, rgba(139, 69, 19, 0.05) 50%, transparent 52%),
+                linear-gradient(0deg, transparent 48%, rgba(139, 69, 19, 0.05) 50%, transparent 52%);
+            pointer-events: none;
+            border-radius: 2px;
+        }
+        #boardCanvas {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 1;
+        }
+        #piecesContainer {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            width: 540px;
+            height: 600px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .piece {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 900;
+            cursor: grab;
+            border: 4px solid;
+            box-shadow: 
+                0 5px 12px rgba(0,0,0,0.6),
+                0 2px 6px rgba(0,0,0,0.4),
+                inset 0 3px 6px rgba(255,255,255,0.4),
+                inset 0 -3px 6px rgba(0,0,0,0.5);
+            transition: all 0.3s ease; /* 平滑移动动画 */
+            z-index: 15;
+            transform: translate(-50%, -50%);
+            user-select: none;
+            font-family: 'KaiTi', '楷体', 'FangSong', '仿宋', serif;
+            letter-spacing: -2px;
+        }
+        .piece::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, 
+                rgba(255,255,255,0.4) 0%, 
+                transparent 50%, 
+                rgba(0,0,0,0.3) 100%);
+            pointer-events: none;
+        }
+        .piece::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+        }
+        .piece.red {
+            background: 
+                radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #f8e7dc 0%, #e8c4a8 20%, #d4604a 60%, #b83820 100%);
+            color: #3d1810;
+            border-color: #8b2818;
+            text-shadow: 
+                0 1px 0 rgba(255, 200, 180, 0.5),
+                0 2px 3px rgba(0, 0, 0, 0.4),
+                1px 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        .piece.black {
+            background: 
+                radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #4a4a4a 0%, #333333 30%, #1a1a1a 70%, #0a0a0a 100%);
+            color: #e8d5bc;
+            border-color: #1a1a1a;
+            text-shadow: 
+                0 1px 0 rgba(100, 100, 100, 0.5),
+                0 2px 3px rgba(0, 0, 0, 0.6),
+                1px 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        
+        .free-mode-active {
+            box-shadow: 0 0 15px rgba(255, 165, 0, 0.5);
+            border: 2px solid orange;
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .free-btn {
+            background: #ff9800;
+        }
+        .free-btn.active {
+            background: #e65100;
+            box-shadow: inset 0 3px 5px rgba(0,0,0,0.2);
+        }
+        .restore-btn {
+            background: #4caf50;
+            display: none; /* 默认隐藏，自由模式下显示 */
+        }
+        .valid-move-indicator {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(0, 255, 0, 0.6);
+            border: 2px solid rgba(0, 200, 0, 0.8);
+            z-index: 20;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="record-list-panel">
+            <div class="record-list-header">
+                <h2>📜 历史棋谱</h2>
+            </div>
+            <div class="record-list" id="recordList">
+                <div style="text-align:center; padding:20px; color:#999;">加载中...</div>
+            </div>
+        </div>
+        
+        <div class="board-panel">
+            <div class="board" id="mainBoard">
+                <canvas id="boardCanvas" width="540" height="600"></canvas>
+                <div id="piecesContainer"></div>
+            </div>
+            
+            <div class="controls">
+                <button onclick="firstStep()">|&lt;</button>
+                <button onclick="prevStep()">&lt;</button>
+                <span class="step-info" id="stepInfo">0 / 0</span>
+                <button onclick="togglePlay()" id="playBtn">▶ 播放</button>
+                <button onclick="nextStep()">&gt;</button>
+                <button onclick="lastStep()">&gt;|</button>
+                <button class="free-btn" onclick="toggleFreeMode()" id="freeModeBtn">🖐 自由推演</button>
+                <button class="restore-btn" onclick="restoreFromFreeMode()" id="restoreBtn">🔄 恢复局面</button>
+                <button class="back-btn" onclick="location.href='/'">返回首页</button>
+            </div>
+            <div id="freeModeTip" style="display:none; color: orange; margin-top: 10px; font-weight: bold;">
+                ⚠️ 正在自由推演模式，您可以随意移动棋子（不验证规则）
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 60;
+        const pieceMap = {
+            'r': '車', 'n': '馬', 'b': '象', 'a': '士', 'k': '将', 'c': '砲', 'p': '卒',
+            'R': '車', 'N': '馬', 'B': '相', 'A': '仕', 'K': '帅', 'C': '炮', 'P': '兵'
+        };
+        
+        // 初始棋盘布局
+        const INITIAL_BOARD = [
+            ['r','n','b','a','k','a','b','n','r'],
+            ['.','.','.','.','.','.','.','.','.'],
+            ['.','c','.','.','.','.','.','c','.'],
+            ['p','.','p','.','p','.','p','.','p'],
+            ['.','.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','.','.','.'],
+            ['P','.','P','.','P','.','P','.','P'],
+            ['.','C','.','.','.','.','.','C','.'],
+            ['.','.','.','.','.','.','.','.','.'],
+            ['R','N','B','A','K','A','B','N','R']
+        ];
+
+        function getPieceColor(piece) {
+            if (piece === '.') return null;
+            return piece === piece.toUpperCase() ? 'RED' : 'BLACK';
+        }
+
+        // 简易规则引擎 (JavaScript版)
+        const Rules = {
+            getValidMoves: function(board, r, c) {
+                const moves = [];
+                for (let tr = 0; tr < 10; tr++) {
+                    for (let tc = 0; tc < 9; tc++) {
+                        if (this.isValidMove(board, [r, c], [tr, tc])) {
+                            moves.push([tr, tc]);
+                        }
+                    }
+                }
+                return moves;
+            },
+
+            isValidMove: function(board, from, to) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                const piece = board[fr][fc];
+                const target = board[tr][tc];
+                const color = getPieceColor(piece);
+                
+                // console.log(`Check move: ${piece}(${color}) ${from} -> ${to}`);
+                
+                // 1. 基本检查
+                if (fr === tr && fc === tc) return false;
+                if (target !== '.' && getPieceColor(target) === color) return false; // 不能吃己方棋子
+                
+                const type = piece.toLowerCase();
+                
+                let result = false;
+                switch (type) {
+                    case 'r': result = this.checkRook(board, from, to); break;
+                    case 'n': result = this.checkKnight(board, from, to); break;
+                    case 'b': result = this.checkElephant(board, from, to, color); break;
+                    case 'a': result = this.checkAdvisor(board, from, to, color); break;
+                    case 'k': result = this.checkKing(board, from, to, color); break;
+                    case 'c': result = this.checkCannon(board, from, to); break;
+                    case 'p': result = this.checkPawn(board, from, to, color); break;
+                }
+                // if (!result) console.log(`Invalid move for ${type}`);
+                return result;
+            },
+            
+            checkRook: function(board, from, to) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                if (fr !== tr && fc !== tc) return false; // 必须直线
+                
+                if (fr === tr) { // 横走
+                    const minC = Math.min(fc, tc);
+                    const maxC = Math.max(fc, tc);
+                    for (let c = minC + 1; c < maxC; c++) {
+                        if (board[fr][c] !== '.') return false; // 中间有子
+                    }
+                } else { // 竖走
+                    const minR = Math.min(fr, tr);
+                    const maxR = Math.max(fr, tr);
+                    for (let r = minR + 1; r < maxR; r++) {
+                        if (board[r][fc] !== '.') return false; // 中间有子
+                    }
+                }
+                return true;
+            },
+            
+            checkKnight: function(board, from, to) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                const dr = tr - fr;
+                const dc = tc - fc;
+                if (Math.abs(dr * dc) !== 2) return false; // 必须走日
+                
+                // 蹩马脚
+                if (Math.abs(dr) === 2) { // 竖走日
+                    if (board[fr + dr/2][fc] !== '.') return false;
+                } else { // 横走日
+                    if (board[fr][fc + dc/2] !== '.') return false;
+                }
+                return true;
+            },
+            
+            checkElephant: function(board, from, to, color) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                if (Math.abs(tr - fr) !== 2 || Math.abs(tc - fc) !== 2) return false; // 必须走田
+                
+                // 塞象眼
+                if (board[(fr + tr)/2][(fc + tc)/2] !== '.') return false;
+                
+                // 不过河
+                if (color === 'RED' && tr < 5) return false;
+                if (color === 'BLACK' && tr > 4) return false;
+                
+                return true;
+            },
+            
+            checkAdvisor: function(board, from, to, color) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                if (Math.abs(tr - fr) !== 1 || Math.abs(tc - fc) !== 1) return false; // 斜走一格
+                
+                // 九宫格限制
+                if (tc < 3 || tc > 5) return false;
+                if (color === 'RED') {
+                    if (tr < 7 || tr > 9) return false;
+                } else {
+                    if (tr < 0 || tr > 2) return false;
+                }
+                return true;
+            },
+            
+            checkKing: function(board, from, to, color) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                const dr = Math.abs(tr - fr);
+                const dc = Math.abs(tc - fc);
+                if (dr + dc !== 1) return false; // 直走一格
+                
+                // 九宫格限制
+                if (tc < 3 || tc > 5) return false;
+                if (color === 'RED') {
+                    if (tr < 7 || tr > 9) return false;
+                } else {
+                    if (tr < 0 || tr > 2) return false;
+                }
+                return true;
+            },
+            
+            checkCannon: function(board, from, to) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                if (fr !== tr && fc !== tc) return false;
+                
+                let count = 0;
+                if (fr === tr) { // 横走
+                    const minC = Math.min(fc, tc);
+                    const maxC = Math.max(fc, tc);
+                    for (let c = minC + 1; c < maxC; c++) {
+                        if (board[fr][c] !== '.') count++;
+                    }
+                } else { // 竖走
+                    const minR = Math.min(fr, tr);
+                    const maxR = Math.max(fr, tr);
+                    for (let r = minR + 1; r < maxR; r++) {
+                        if (board[r][fc] !== '.') count++;
+                    }
+                }
+                
+                const target = board[tr][tc];
+                if (target === '.') {
+                    return count === 0; // 移动不吃子，中间不能有子
+                } else {
+                    return count === 1; // 吃子，中间必须有一个子(炮架)
+                }
+            },
+            
+            checkPawn: function(board, from, to, color) {
+                const [fr, fc] = from;
+                const [tr, tc] = to;
+                const dr = tr - fr;
+                const dc = tc - fc;
+                
+                // 只能前进一步
+                if (color === 'RED') {
+                    if (dr !== -1 && dr !== 0) return false; // 只能向上或平
+                    if (dr === 0 && Math.abs(dc) !== 1) return false; // 平走只能一格
+                    if (dr === -1 && dc !== 0) return false; // 上走只能直
+                    if (dr === 0 && fr >= 5) return false; // 未过河不能平
+                } else {
+                    if (dr !== 1 && dr !== 0) return false;
+                    if (dr === 0 && Math.abs(dc) !== 1) return false;
+                    if (dr === 1 && dc !== 0) return false;
+                    if (dr === 0 && fr <= 4) return false;
+                }
+                return true;
+            }
+        };
+
+        let currentRecord = null;
+        let currentMoves = [];
+        let currentStep = 0;
+        let currentBoard = [];
+        let playTimer = null;
+        
+        // 自由推演状态
+        let isFreeMode = false;
+        let selectedCell = null;
+        let freeValidMoves = [];
+
+        // 初始化
+        window.onload = function() {
+            drawBoardGrid();
+            loadRecordList();
+            initBoard();
+            
+            // 为 piecesContainer 添加点击事件监听（用于自由推演的空位点击）
+            // 注意：棋子点击由 renderPieces 里的 onclick 处理，但空位需要这里处理
+            const container = document.getElementById('mainBoard');
+            container.addEventListener('click', handleBoardClick);
+        };
+        
+        function pixelToGrid(x, y) {
+            const col = Math.round(x / GRID_SIZE);
+            const row = Math.round(y / GRID_SIZE);
+            if (0 <= row && row < 10 && 0 <= col && col < 9) {
+                return {row, col};
+            }
+            return null;
+        }
+
+        function handleBoardClick(e) {
+            if (!isFreeMode) return;
+            
+            // 获取点击坐标
+            const rect = document.getElementById('boardCanvas').getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const grid = pixelToGrid(x, y);
+            if (grid) {
+                handleFreeClick(grid.row, grid.col);
+            }
+        }
+
+        function gridToPixel(row, col) {
+            return {
+                x: col * GRID_SIZE, // 这里的坐标是相对于 piecesContainer 的
+                y: row * GRID_SIZE
+            };
+        }
+
+        function drawBoardGrid() {
+            const canvas = document.getElementById('boardCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制横线
+            for (let i = 0; i < 10; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, i * GRID_SIZE);
+                ctx.lineTo(8 * GRID_SIZE, i * GRID_SIZE);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+            
+            // 绘制竖线
+            for (let i = 0; i < 9; i++) {
+                if (i === 0 || i === 8) {
+                    ctx.beginPath();
+                    ctx.moveTo(i * GRID_SIZE, 0);
+                    ctx.lineTo(i * GRID_SIZE, 9 * GRID_SIZE);
+                    ctx.stroke();
+                } else {
+                    // 上半部分
+                    ctx.beginPath();
+                    ctx.moveTo(i * GRID_SIZE, 0);
+                    ctx.lineTo(i * GRID_SIZE, 4 * GRID_SIZE);
+                    ctx.stroke();
+                    // 下半部分
+                    ctx.beginPath();
+                    ctx.moveTo(i * GRID_SIZE, 5 * GRID_SIZE);
+                    ctx.lineTo(i * GRID_SIZE, 9 * GRID_SIZE);
+                    ctx.stroke();
+                }
+            }
+            
+            // 九宫格
+            ctx.beginPath();
+            ctx.moveTo(3 * GRID_SIZE, 0);
+            ctx.lineTo(5 * GRID_SIZE, 2 * GRID_SIZE);
+            ctx.moveTo(5 * GRID_SIZE, 0);
+            ctx.lineTo(3 * GRID_SIZE, 2 * GRID_SIZE);
+            
+            ctx.moveTo(3 * GRID_SIZE, 7 * GRID_SIZE);
+            ctx.lineTo(5 * GRID_SIZE, 9 * GRID_SIZE);
+            ctx.moveTo(5 * GRID_SIZE, 7 * GRID_SIZE);
+            ctx.lineTo(3 * GRID_SIZE, 9 * GRID_SIZE);
+            ctx.stroke();
+            
+            // 楚河汉界文字
+            ctx.font = 'bold 28px "Microsoft YaHei", Arial';
+            ctx.fillStyle = '#8b4513';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('漢界', 1.5 * GRID_SIZE, 4.5 * GRID_SIZE);
+            ctx.fillText('楚河', 7.5 * GRID_SIZE, 4.5 * GRID_SIZE);
+        }
+
+        function loadRecordList() {
+            fetch('/api/record/list')
+                .then(r => r.json())
+                .then(data => {
+                    const listEl = document.getElementById('recordList');
+                    listEl.innerHTML = '';
+                    if (!data.records || data.records.length === 0) {
+                        listEl.innerHTML = '<div style="text-align:center;padding:20px;color:#999;">暂无棋谱记录</div>';
+                        return;
+                    }
+                    
+                    data.records.forEach(rec => {
+                        const item = document.createElement('div');
+                        item.className = 'record-item';
+                        const winnerText = rec.winner === 'RED' ? '红方胜' : (rec.winner === 'BLACK' ? '黑方胜' : '进行中/平局');
+                        const winClass = rec.winner === 'RED' ? 'win' : 'lose';
+                        
+                        item.innerHTML = `
+                            <div class="record-info">
+                                <span>📅 ${rec.date}</span>
+                                <span>${rec.mode === 'pve' ? '🤖 人机' : (rec.mode === 'pvp_local' ? '👥 双人' : '🌐 联网')}</span>
+                            </div>
+                            <div class="record-result ${winClass}">
+                                ${winnerText} (共 ${rec.steps} 步)
+                            </div>
+                        `;
+                        item.onclick = () => loadRecord(rec.id, item);
+                        listEl.appendChild(item);
+                    });
+                });
+        }
+
+        function loadRecord(id, itemEl) {
+            // 高亮选中
+            document.querySelectorAll('.record-item').forEach(el => el.classList.remove('active'));
+            if (itemEl) itemEl.classList.add('active');
+            
+            fetch(`/api/record/load/${id}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        currentRecord = data.record;
+                        currentMoves = currentRecord.moves;
+                        resetBoard();
+                    }
+                });
+        }
+
+        function initBoard() {
+            // 深拷贝初始棋盘
+            currentBoard = JSON.parse(JSON.stringify(INITIAL_BOARD));
+            renderPieces();
+        }
+
+        function resetBoard() {
+            stopPlay();
+            currentStep = 0;
+            initBoard();
+            updateStepInfo();
+        }
+
+        function renderPieces() {
+            const container = document.getElementById('piecesContainer');
+            container.innerHTML = '';
+            
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const piece = currentBoard[r][c];
+                    if (piece !== '.') {
+                        const el = document.createElement('div');
+                        const isRed = piece === piece.toUpperCase();
+                        el.className = `piece ${isRed ? 'red' : 'black'}`;
+                        el.textContent = pieceMap[piece];
+                        el.style.left = (c * GRID_SIZE) + 'px';
+                        el.style.top = (r * GRID_SIZE) + 'px';
+                        
+                        // 自由推演模式下，允许点击棋子
+                        if (isFreeMode) {
+                            el.style.cursor = 'pointer';
+                            el.style.pointerEvents = 'auto'; // 确保能接收点击
+                            el.onclick = (e) => {
+                                e.stopPropagation();
+                                handleFreeClick(r, c);
+                            };
+                            
+                            if (selectedCell && selectedCell[0] === r && selectedCell[1] === c) {
+                                el.classList.add('selected'); // 需要在CSS里加上 .piece.selected 样式
+                                el.style.boxShadow = '0 0 10px 2px orange'; // 临时样式
+                            }
+                        }
+                        
+                        container.appendChild(el);
+                    }
+                }
+            }
+            
+            // 自由推演模式下，绘制合法走法提示
+            if (isFreeMode && freeValidMoves.length > 0) {
+                freeValidMoves.forEach(move => {
+                    const [tr, tc] = move;
+                    const indicator = document.createElement('div');
+                    indicator.className = 'valid-move-indicator';
+                    indicator.style.left = (tc * GRID_SIZE) + 'px';
+                    indicator.style.top = (tr * GRID_SIZE) + 'px';
+                    container.appendChild(indicator);
+                });
+            }
+            
+            // 绘制上一步的指示器 (仅在非自由模式下显示，或者都显示)
+            if (currentStep > 0 && currentMoves.length > 0 && !isFreeMode) {
+                const lastMove = currentMoves[currentStep - 1];
+                const fromInd = document.createElement('div');
+                fromInd.className = 'last-move-indicator';
+                fromInd.style.left = (lastMove.from[1] * GRID_SIZE) + 'px';
+                fromInd.style.top = (lastMove.from[0] * GRID_SIZE) + 'px';
+                fromInd.style.borderColor = 'rgba(0, 0, 255, 0.5)'; // 起点蓝色
+                
+                const toInd = document.createElement('div');
+                toInd.className = 'last-move-indicator';
+                toInd.style.left = (lastMove.to[1] * GRID_SIZE) + 'px';
+                toInd.style.top = (lastMove.to[0] * GRID_SIZE) + 'px';
+                
+                container.appendChild(fromInd);
+                container.appendChild(toInd);
+            }
+        }
+
+        // 自由推演逻辑
+        function toggleFreeMode() {
+            isFreeMode = !isFreeMode;
+            const btn = document.getElementById('freeModeBtn');
+            const tip = document.getElementById('freeModeTip');
+            const restoreBtn = document.getElementById('restoreBtn');
+            const mainBoard = document.getElementById('mainBoard');
+            
+            if (isFreeMode) {
+                stopPlay(); // 停止自动播放
+                btn.classList.add('active');
+                btn.textContent = '🛑 结束推演';
+                tip.style.display = 'block';
+                restoreBtn.style.display = 'inline-block';
+                mainBoard.classList.add('free-mode-active');
+                
+                // 禁用其他控制按钮
+                document.querySelectorAll('.controls button:not(.free-btn):not(.restore-btn):not(.back-btn)').forEach(b => b.disabled = true);
+            } else {
+                btn.classList.remove('active');
+                btn.textContent = '🖐 自由推演';
+                tip.style.display = 'none';
+                restoreBtn.style.display = 'none';
+                mainBoard.classList.remove('free-mode-active');
+                selectedCell = null;
+                freeValidMoves = [];
+                
+                // 恢复其他控制按钮
+                document.querySelectorAll('.controls button').forEach(b => b.disabled = false);
+                
+                // 自动恢复局面
+                restoreFromFreeMode();
+            }
+            renderPieces();
+        }
+
+        function handleFreeClick(r, c) {
+            if (!isFreeMode) return;
+            
+            // 如果已经选中了棋子
+            if (selectedCell) {
+                const [sr, sc] = selectedCell;
+                
+                // 点击自己 -> 取消选中
+                if (sr === r && sc === c) {
+                    selectedCell = null;
+                    freeValidMoves = [];
+                    renderPieces();
+                    return;
+                }
+                
+                // 验证移动合法性
+                if (Rules.isValidMove(currentBoard, [sr, sc], [r, c])) {
+                    // 移动棋子
+                    currentBoard[r][c] = currentBoard[sr][sc];
+                    currentBoard[sr][sc] = '.';
+                    selectedCell = null;
+                    freeValidMoves = [];
+                    renderPieces();
+                } else {
+                    // 非法移动
+                    const target = currentBoard[r][c];
+                    // 如果点到其他己方棋子则切换选中
+                    if (target !== '.' && getPieceColor(target) === getPieceColor(currentBoard[sr][sc])) {
+                        selectedCell = [r, c];
+                        freeValidMoves = Rules.getValidMoves(currentBoard, r, c);
+                        renderPieces();
+                    } else {
+                        // 提示非法移动
+                        const el = document.querySelector('.piece.selected');
+                        if (el) {
+                            el.style.transform = 'translate(-50%, -50%) scale(1.2)';
+                            setTimeout(() => el.style.transform = 'translate(-50%, -50%)', 200);
+                        }
+                    }
+                }
+            } else {
+                // 没选中 -> 尝试选中
+                if (currentBoard[r][c] !== '.') {
+                    selectedCell = [r, c];
+                    // 计算并显示合法落点
+                    freeValidMoves = Rules.getValidMoves(currentBoard, r, c);
+                    renderPieces();
+                }
+            }
+        }
+
+        function restoreFromFreeMode() {
+            if (isFreeMode && !confirm('确定要重置当前推演局面吗？')) return;
+            
+            // 重新计算当前步骤的局面
+            // 最简单的方法：重置 -> 执行到 currentStep
+            // 为了避免视觉跳动，我们在内存中计算好再赋值
+            
+            const tempBoard = JSON.parse(JSON.stringify(INITIAL_BOARD));
+            for (let i = 0; i < currentStep; i++) {
+                const move = currentMoves[i];
+                const [fr, fc] = move.from;
+                const [tr, tc] = move.to;
+                tempBoard[tr][tc] = tempBoard[fr][fc];
+                tempBoard[fr][fc] = '.';
+            }
+            
+            currentBoard = tempBoard;
+            selectedCell = null;
+            renderPieces();
+        }
+
+        function nextStep() {
+            if (!currentMoves || currentStep >= currentMoves.length) {
+                stopPlay();
+                return;
+            }
+            
+            const move = currentMoves[currentStep];
+            const [fr, fc] = move.from;
+            const [tr, tc] = move.to;
+            
+            // 更新棋盘数据
+            currentBoard[tr][tc] = currentBoard[fr][fc];
+            currentBoard[fr][fc] = '.';
+            
+            currentStep++;
+            renderPieces();
+            updateStepInfo();
+        }
+
+        function prevStep() {
+            if (currentStep <= 0) return;
+            
+            currentStep--;
+            const move = currentMoves[currentStep];
+            const [fr, fc] = move.from;
+            const [tr, tc] = move.to;
+            const captured = move.captured;
+            
+            // 反向操作：把棋子移回起点，并在终点恢复被吃掉的子
+            currentBoard[fr][fc] = currentBoard[tr][tc];
+            currentBoard[tr][tc] = captured;
+            
+            renderPieces();
+            updateStepInfo();
+        }
+
+        function firstStep() {
+            resetBoard();
+        }
+
+        function lastStep() {
+            stopPlay();
+            // 快速执行到最后
+            // 这里为了性能，可以直接重新计算最终棋盘，但简单起见我们循环调用
+            // 优化：不渲染中间过程
+            while (currentStep < currentMoves.length) {
+                const move = currentMoves[currentStep];
+                currentBoard[move.to[0]][move.to[1]] = currentBoard[move.from[0]][move.from[1]];
+                currentBoard[move.from[0]][move.from[1]] = '.';
+                currentStep++;
+            }
+            renderPieces();
+            updateStepInfo();
+        }
+
+        function togglePlay() {
+            if (playTimer) {
+                stopPlay();
+            } else {
+                if (currentStep >= currentMoves.length) currentStep = 0; // 如果已结束，重头开始
+                playTimer = setInterval(nextStep, 1000);
+                document.getElementById('playBtn').textContent = '⏸ 暂停';
+            }
+        }
+
+        function stopPlay() {
+            if (playTimer) {
+                clearInterval(playTimer);
+                playTimer = null;
+                document.getElementById('playBtn').textContent = '▶ 播放';
+            }
+        }
+
+        function updateStepInfo() {
+            document.getElementById('stepInfo').textContent = `${currentStep} / ${currentMoves.length}`;
+        }
+    </script>
+</body>
+</html>

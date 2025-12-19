@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国象棋系统架构图 - 简化版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            max-width: 900px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 50px;
+            font-size: 32px;
+        }
+
+        .architecture {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .layer {
+            position: relative;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .layer:hover {
+            transform: translateX(10px);
+        }
+
+        /* 前端层 - 黄色 */
+        .layer.frontend {
+            background: linear-gradient(135deg, #FDB99B 0%, #FFA36C 100%);
+            box-shadow: 0 5px 20px rgba(255, 163, 108, 0.4);
+        }
+
+        /* 业务层 - 蓝色 */
+        .layer.backend {
+            background: linear-gradient(135deg, #A8C0FF 0%, #6C63FF 100%);
+            box-shadow: 0 5px 20px rgba(108, 99, 255, 0.4);
+        }
+
+        /* 引擎层 - 紫色 */
+        .layer.engine {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .layer-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .layer-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            backdrop-filter: blur(10px);
+        }
+
+        .layer-title {
+            flex: 1;
+        }
+
+        .layer-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .layer-name-en {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 3px;
+        }
+
+        .layer-content {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            color: #2c3e50;
+            line-height: 1.8;
+        }
+
+        .modules {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .module {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .module-dot {
+            width: 8px;
+            height: 8px;
+            background: #3498db;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .module-name {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .tech-line {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed rgba(0, 0, 0, 0.1);
+            font-size: 13px;
+            color: #7f8c8d;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tech-label {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* 连接箭头 */
+        .arrow {
+            text-align: center;
+            color: #3498db;
+            font-size: 24px;
+            height: 30px;
+            line-height: 30px;
+            position: relative;
+        }
+
+        .arrow::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, #3498db, transparent);
+        }
+
+        .arrow-text {
+            position: relative;
+            z-index: 1;
+            background: white;
+            padding: 0 15px;
+            display: inline-block;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        /* 特色标签 */
+        .features {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .feature-tag {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+        }
+
+        .feature-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .container {
+                box-shadow: none;
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .modules {
+                grid-template-columns: 1fr;
+            }
+            
+            .features {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            body {
+                padding: 20px;
+            }
+            
+            .container {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 中国象棋智能对战平台 - 系统架构</h1>
+
+        <div class="architecture">
+            <!-- 前端展示层 -->
+            <div class="layer frontend">
+                <div class="layer-header">
+                    <div class="layer-icon">🎨</div>
+                    <div class="layer-title">
+                        <div class="layer-name">前端展示层</div>
+                        <div class="layer-name-en">Frontend Presentation Layer</div>
+                    </div>
+                </div>
+                <div class="layer-content">
+                    <div class="modules">
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">界面布局 (HTML5)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">棋盘渲染 (Canvas)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">交互逻辑 (JavaScript)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">样式设计 (CSS3)</div>
+                        </div>
+                    </div>
+                    <div class="tech-line">
+                        <span class="tech-label">💻 技术栈：</span>
+                        <span>HTML5 • CSS3 • JavaScript • Canvas API</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arrow">
+                <span class="arrow-text">⬇ RESTful API</span>
+            </div>
+
+            <!-- 业务逻辑层 -->
+            <div class="layer backend">
+                <div class="layer-header">
+                    <div class="layer-icon">⚙️</div>
+                    <div class="layer-title">
+                        <div class="layer-name">业务逻辑层</div>
+                        <div class="layer-name-en">Business Logic Layer</div>
+                    </div>
+                </div>
+                <div class="layer-content">
+                    <div class="modules">
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">Web服务器 (Flask)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">会话管理 (Session)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">房间系统 (Room)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">棋谱管理 (Record)</div>
+                        </div>
+                    </div>
+                    <div class="tech-line">
+                        <span class="tech-label">💻 技术栈：</span>
+                        <span>Python 3.12 • Flask 3.0 • JSON</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arrow">
+                <span class="arrow-text">⬇ 函数调用</span>
+            </div>
+
+            <!-- 核心引擎层 -->
+            <div class="layer engine">
+                <div class="layer-header">
+                    <div class="layer-icon">🧠</div>
+                    <div class="layer-title">
+                        <div class="layer-name">核心引擎层</div>
+                        <div class="layer-name-en">Core Engine Layer</div>
+                    </div>
+                </div>
+                <div class="layer-content">
+                    <div class="modules">
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">棋盘引擎 (Board)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">AI引擎 (Minimax)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">迷雾系统 (Fog)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">评估系统 (Eval)</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">AI个性配置</div>
+                        </div>
+                        <div class="module">
+                            <div class="module-dot"></div>
+                            <div class="module-name">数据结构</div>
+                        </div>
+                    </div>
+                    <div class="tech-line">
+                        <span class="tech-label">💻 技术栈：</span>
+                        <span>Minimax • Alpha-Beta剪枝 • 哈希表 • 启发式搜索</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 特色功能 -->
+        <div class="features">
+            <div class="feature-tag">
+                <div class="feature-icon">🌫️</div>
+                <div>迷雾战争</div>
+            </div>
+            <div class="feature-tag">
+                <div class="feature-icon">🤖</div>
+                <div>5种AI个性</div>
+            </div>
+            <div class="feature-tag">
+                <div class="feature-icon">🌐</div>
+                <div>联网对战</div>
+            </div>
+            <div class="feature-tag">
+                <div class="feature-icon">📖</div>
+                <div>棋谱系统</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

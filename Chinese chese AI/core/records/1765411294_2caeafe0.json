@@ -1,0 +1,71 @@
+{
+  "id": "1765411294_2caeafe0",
+  "timestamp": 1765411294,
+  "date": "2025-12-11 00:01:34",
+  "mode": "pvp_local",
+  "winner": "RED",
+  "red_player": "TestUser",
+  "black_player": "TestUser",
+  "moves": [
+    {
+      "from": [
+        7,
+        7
+      ],
+      "to": [
+        7,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        0,
+        7
+      ],
+      "to": [
+        2,
+        6
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        7,
+        4
+      ],
+      "to": [
+        3,
+        4
+      ],
+      "captured": "p",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        0,
+        3
+      ],
+      "to": [
+        1,
+        4
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        3,
+        4
+      ],
+      "to": [
+        0,
+        4
+      ],
+      "captured": "k",
+      "turn": "RED"
+    }
+  ]
+}

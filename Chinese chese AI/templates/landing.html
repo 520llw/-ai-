@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>弈境 - 模式选择</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            background-attachment: fixed;
+            color: #fff;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 背景装饰 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .landing {
+            text-align: center;
+            max-width: 1200px;
+            width: 100%;
+            padding: 80px 40px 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 40px;
+            background: linear-gradient(135deg, #fff 0%, #a8d8ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .page-title {
+            font-size: 2.8rem;
+            font-weight: 600;
+            margin-bottom: 50px;
+            background: linear-gradient(135deg, #fff 0%, #a8d8ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            margin-top: 60px;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .mode-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            padding: 35px 30px;
+            text-align: left;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            animation: fadeInUp 0.8s ease-out backwards;
+        }
+
+        .mode-card:nth-child(1) { animation-delay: 0.1s; }
+        .mode-card:nth-child(2) { animation-delay: 0.2s; }
+        .mode-card:nth-child(3) { animation-delay: 0.3s; }
+        .mode-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .mode-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-12px) scale(1.02);
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .mode-card:hover::before {
+            opacity: 1;
+        }
+
+        .mode-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            display: block;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+
+        .mode-card h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+
+        .mode-card p {
+            color: #c8d9f0;
+            line-height: 1.7;
+            font-size: 1rem;
+            margin-bottom: 25px;
+            min-height: 60px;
+        }
+
+        .mode-card button {
+            width: 100%;
+            margin-top: 10px;
+            padding: 14px 28px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            font-weight: 600;
+            font-size: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-card button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .mode-card button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        .mode-card button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .mode-card button:active {
+            transform: translateY(0);
+        }
+
+        .mode-card button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .mode-card small {
+            display: inline-block;
+            margin-top: 12px;
+            color: #9bb0ff;
+            font-size: 0.85rem;
+            padding: 6px 12px;
+            background: rgba(155, 176, 255, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(155, 176, 255, 0.2);
+        }
+
+        /* 动画 */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 900px) {
+            .mode-grid {
+                max-width: 100%;
+                gap: 25px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            p.tagline {
+                font-size: 1.1rem;
+            }
+
+            .mode-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .landing {
+                padding: 40px 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            p.tagline {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="landing">
+        <h1 class="page-title">弈境</h1>
+        <div class="mode-grid">
+            <div class="mode-card">
+                <span class="mode-icon">🤖</span>
+                <h2>人机对战</h2>
+                <p>对抗 AI，享受迷雾战争的推理与计算。AI 智能思考，支持提示、热力图、悔棋。</p>
+                <button onclick="location.href='/play?mode=pve'">
+                    <span>立即对战</span>
+                </button>
+                <small>推荐：练习/挑战</small>
+            </div>
+            <div class="mode-card">
+                <span class="mode-icon">👥</span>
+                <h2>本地双人</h2>
+                <p>两位玩家共享一块屏幕，轮流下棋，体验传统象棋的对弈节奏。</p>
+                <button onclick="location.href='/play?mode=pvp_local'">
+                    <span>双人对弈</span>
+                </button>
+                <small>推荐：与朋友同屏对战</small>
+            </div>
+            <div class="mode-card">
+                <span class="mode-icon">🌐</span>
+                <h2>联网对战</h2>
+                <p>创建房间或加入房间，与好友在线对弈（轮询版）。</p>
+                <button onclick="location.href='/play?mode=pvp_online'">
+                    <span>立即联网</span>
+                </button>
+                <small>提示：进入后按提示创建/输入房间号</small>
+            </div>
+            <div class="mode-card">
+                <span class="mode-icon">📜</span>
+                <h2>复盘模式</h2>
+                <p>查看历史对局记录，支持步步回放、自动播放，分析得失。</p>
+                <button onclick="location.href='/replay'">
+                    <span>查看棋谱</span>
+                </button>
+                <small>支持所有模式的记录</small>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

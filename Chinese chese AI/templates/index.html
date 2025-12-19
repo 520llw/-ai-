@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国象棋人机对战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'KaiTi', '楷体', 'SimSun', '宋体', serif;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255, 107, 107, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(78, 205, 196, 0.15) 0%, transparent 40%),
+                radial-gradient(ellipse at top, rgba(139, 69, 19, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom, rgba(139, 69, 19, 0.08) 0%, transparent 50%),
+                linear-gradient(135deg, #f8f4ed 0%, #efe9dc 25%, #e8ddc8 50%, #ddd2be 75%, #d5c8b4 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(139, 69, 19, 0.015) 35px, rgba(139, 69, 19, 0.015) 70px),
+                repeating-linear-gradient(-45deg, transparent, transparent 35px, rgba(139, 69, 19, 0.015) 35px, rgba(139, 69, 19, 0.015) 70px);
+            pointer-events: none;
+            z-index: -1;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 50%, transparent 40%, rgba(0,0,0,0.03) 100%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        .container {
+            background: 
+                linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(250,248,244,0.9) 100%),
+                linear-gradient(225deg, #fffaf5 0%, #fdf8f0 100%);
+            border-radius: 28px;
+            padding: 45px;
+            box-shadow: 
+                0 30px 90px rgba(101, 67, 33, 0.35),
+                0 15px 40px rgba(101, 67, 33, 0.2),
+                0 5px 15px rgba(101, 67, 33, 0.1),
+                inset 0 2px 4px rgba(255, 255, 255, 0.95),
+                inset 0 -2px 4px rgba(139, 69, 19, 0.05);
+            max-width: 900px;
+            width: 100%;
+            border: 4px solid transparent;
+            background-clip: padding-box;
+            position: relative;
+            animation: containerFloat 6s ease-in-out infinite;
+        }
+        @keyframes containerFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .container::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 32px;
+            padding: 4px;
+            background: linear-gradient(135deg, 
+                #cd853f 0%, 
+                #daa520 15%, 
+                #f4e7d7 30%,
+                #daa520 45%,
+                #cd853f 60%,
+                #8b4513 75%,
+                #cd853f 90%,
+                #daa520 100%);
+            background-size: 200% 200%;
+            -webkit-mask: 
+                linear-gradient(#fff 0 0) content-box, 
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0.75;
+            pointer-events: none;
+            animation: borderGlow 8s ease-in-out infinite;
+        }
+        @keyframes borderGlow {
+            0%, 100% { background-position: 0% 50%; opacity: 0.7; }
+            50% { background-position: 100% 50%; opacity: 0.9; }
+        }
+        .container::after {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border-radius: 22px;
+            background: linear-gradient(145deg, transparent 0%, rgba(205, 133, 63, 0.03) 50%, transparent 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        h1 {
+            text-align: center;
+            color: #5d3a1a;
+            margin-bottom: 30px;
+            font-size: 2.8em;
+            font-weight: 900;
+            text-shadow: 
+                3px 3px 0px rgba(205, 133, 63, 0.25),
+                -1px -1px 0px rgba(255, 255, 255, 0.9),
+                0 5px 15px rgba(139, 69, 19, 0.2);
+            letter-spacing: 12px;
+            position: relative;
+            background: linear-gradient(145deg, #5d3a1a 0%, #8b5a2b 50%, #5d3a1a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleShine 3s ease-in-out infinite;
+            z-index: 2;
+        }
+        @keyframes titleShine {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+        h1::before,
+        h1::after {
+            content: '◆';
+            color: #cd853f;
+            font-size: 0.5em;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: decorPulse 2s ease-in-out infinite;
+            text-shadow: 0 0 10px rgba(205, 133, 63, 0.5);
+        }
+        @keyframes decorPulse {
+            0%, 100% { opacity: 0.7; transform: translateY(-50%) scale(1); }
+            50% { opacity: 1; transform: translateY(-50%) scale(1.1); }
+        }
+        h1::before {
+            left: 5px;
+        }
+        h1::after {
+            right: 5px;
+        }
+        .game-info {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.4em;
+            color: #5d3a1a;
+            font-weight: 800;
+            padding: 15px 30px;
+            background: 
+                linear-gradient(90deg, 
+                    transparent 0%, 
+                    rgba(205, 133, 63, 0.08) 15%,
+                    rgba(218, 165, 32, 0.18) 50%,
+                    rgba(205, 133, 63, 0.08) 85%,
+                    transparent 100%);
+            border-radius: 12px;
+            letter-spacing: 3px;
+            box-shadow: 
+                0 4px 12px rgba(139, 69, 19, 0.15),
+                inset 0 1px 2px rgba(255, 255, 255, 0.5),
+                inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(205, 133, 63, 0.2);
+            position: relative;
+            z-index: 2;
+            animation: infoGlow 2s ease-in-out infinite;
+        }
+        @keyframes infoGlow {
+            0%, 100% { 
+                box-shadow: 
+                    0 4px 12px rgba(139, 69, 19, 0.15),
+                    inset 0 1px 2px rgba(255, 255, 255, 0.5),
+                    inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+            }
+            50% { 
+                box-shadow: 
+                    0 6px 16px rgba(139, 69, 19, 0.25),
+                    inset 0 1px 3px rgba(255, 255, 255, 0.6),
+                    inset 0 -1px 3px rgba(0, 0, 0, 0.15);
+            }
+        }
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            position: relative;
+        }
+        .board-container::before {
+            content: '';
+            position: absolute;
+            inset: -30px;
+            border: 2px solid rgba(139, 69, 19, 0.1);
+            border-radius: 15px;
+            pointer-events: none;
+        }
+        .board {
+            position: relative;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(255, 248, 220, 0.4) 0%, transparent 70%),
+                repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(139, 69, 19, 0.03) 3px, rgba(139, 69, 19, 0.03) 6px),
+                repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(139, 69, 19, 0.03) 3px, rgba(139, 69, 19, 0.03) 6px),
+                linear-gradient(135deg, #e8d5bc 0%, #d4c4a8 30%, #c8b494 70%, #b8a484 100%);
+            border: 25px solid #654321;
+            border-image: 
+                linear-gradient(145deg, 
+                    #4a2f0f 0%, 
+                    #654321 25%, 
+                    #8b5a3c 50%, 
+                    #654321 75%, 
+                    #3d2514 100%) 1;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 
+                0 0 0 3px rgba(139, 69, 19, 0.3),
+                0 0 0 6px rgba(205, 133, 63, 0.2),
+                0 20px 60px rgba(0,0,0,0.5),
+                inset 0 2px 8px rgba(255, 248, 220, 0.4),
+                inset 0 -2px 8px rgba(0, 0, 0, 0.2);
+            width: 630px;
+            height: 690px;
+            position: relative;
+        }
+        .board::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 1px solid rgba(139, 69, 19, 0.2);
+            border-radius: 4px;
+            pointer-events: none;
+        }
+        .board::after {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            background: 
+                linear-gradient(90deg, transparent 48%, rgba(139, 69, 19, 0.05) 50%, transparent 52%),
+                linear-gradient(0deg, transparent 48%, rgba(139, 69, 19, 0.05) 50%, transparent 52%);
+            pointer-events: none;
+            border-radius: 2px;
+        }
+        #boardCanvas {
+            display: block;
+            cursor: crosshair;
+            position: relative;
+            z-index: 1;
+            transition: opacity 0.2s;
+        }
+        #boardCanvas:active {
+            opacity: 0.98;
+        }
+        #piecesContainer {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            width: 540px;
+            height: 600px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #fogContainer {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            width: 540px;
+            height: 600px;
+            pointer-events: none;
+            z-index: 20; /* 在棋子之上 */
+        }
+        .fog-cell {
+            position: absolute;
+            width: 57px;
+            height: 60px;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(40, 40, 60, 0.95) 0%, rgba(20, 20, 35, 0.98) 100%),
+                linear-gradient(135deg, rgba(30, 30, 50, 0.9) 0%, rgba(15, 15, 25, 0.95) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(180, 180, 200, 0.6);
+            font-size: 32px;
+            font-weight: 900;
+            transform: translate(-50%, -50%);
+            border-radius: 8px;
+            border: 2px solid rgba(100, 100, 150, 0.3);
+            box-shadow: 
+                0 4px 12px rgba(0, 0, 0, 0.7),
+                inset 0 2px 6px rgba(255, 255, 255, 0.05),
+                inset 0 -2px 6px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(2px);
+            animation: fogPulse 3s ease-in-out infinite;
+        }
+        @keyframes fogPulse {
+            0%, 100% { 
+                opacity: 0.85;
+                background: 
+                    radial-gradient(circle at 30% 30%, rgba(40, 40, 60, 0.95) 0%, rgba(20, 20, 35, 0.98) 100%),
+                    linear-gradient(135deg, rgba(30, 30, 50, 0.9) 0%, rgba(15, 15, 25, 0.95) 100%);
+            }
+            50% { 
+                opacity: 0.95;
+                background: 
+                    radial-gradient(circle at 30% 30%, rgba(50, 50, 70, 0.96) 0%, rgba(25, 25, 40, 0.99) 100%),
+                    linear-gradient(135deg, rgba(35, 35, 55, 0.92) 0%, rgba(20, 20, 30, 0.96) 100%);
+            }
+        }
+        .fog-cell::before {
+            content: '🌫️';
+            position: absolute;
+            font-size: 18px;
+            top: -8px;
+            right: -8px;
+            opacity: 0.4;
+            animation: fogFloat 2s ease-in-out infinite;
+        }
+        @keyframes fogFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+        .piece {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 900;
+            cursor: grab;
+            border: 4px solid;
+            box-shadow: 
+                0 5px 12px rgba(0,0,0,0.6),
+                0 2px 6px rgba(0,0,0,0.4),
+                inset 0 3px 6px rgba(255,255,255,0.4),
+                inset 0 -3px 6px rgba(0,0,0,0.5);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 15;
+            pointer-events: auto;
+            transform: translate(-50%, -50%);
+            user-select: none;
+            font-family: 'KaiTi', '楷体', 'FangSong', '仿宋', serif;
+            letter-spacing: -2px;
+            will-change: transform;
+        }
+        .piece:active {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.15);
+        }
+        .piece::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, 
+                rgba(255,255,255,0.4) 0%, 
+                transparent 50%, 
+                rgba(0,0,0,0.3) 100%);
+            pointer-events: none;
+        }
+        .piece::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+        }
+        .piece:hover {
+            transform: translate(-50%, -50%) scale(1.12) translateY(-4px);
+            box-shadow: 
+                0 10px 20px rgba(0,0,0,0.75),
+                0 5px 10px rgba(0,0,0,0.5),
+                0 0 15px rgba(255, 215, 0, 0.3),
+                inset 0 3px 8px rgba(255,255,255,0.55),
+                inset 0 -3px 8px rgba(0,0,0,0.65);
+            filter: brightness(1.15) saturate(1.2);
+            z-index: 25;
+        }
+        .piece.selected {
+            box-shadow: 
+                0 0 0 4px rgba(255, 215, 0, 0.95),
+                0 0 25px rgba(255, 215, 0, 0.7),
+                0 0 40px rgba(255, 215, 0, 0.4),
+                0 10px 20px rgba(0,0,0,0.75),
+                inset 0 3px 10px rgba(255,255,255,0.65),
+                inset 0 -3px 10px rgba(0,0,0,0.65);
+            border-width: 5px;
+            transform: translate(-50%, -50%) scale(1.1) translateY(-3px);
+            animation: pieceSelected 1s ease-in-out infinite;
+            z-index: 30;
+            filter: brightness(1.2) saturate(1.3);
+        }
+        @keyframes pieceSelected {
+            0%, 100% {
+                box-shadow: 
+                    0 0 0 4px rgba(255, 215, 0, 0.95),
+                    0 0 25px rgba(255, 215, 0, 0.7),
+                    0 0 40px rgba(255, 215, 0, 0.4),
+                    0 10px 20px rgba(0,0,0,0.75),
+                    inset 0 3px 10px rgba(255,255,255,0.65),
+                    inset 0 -3px 10px rgba(0,0,0,0.65);
+                transform: translate(-50%, -50%) scale(1.1) translateY(-3px);
+            }
+            50% {
+                box-shadow: 
+                    0 0 0 5px rgba(255, 215, 0, 1),
+                    0 0 35px rgba(255, 215, 0, 0.9),
+                    0 0 55px rgba(255, 215, 0, 0.6),
+                    0 12px 25px rgba(0,0,0,0.8),
+                    inset 0 3px 12px rgba(255,255,255,0.7),
+                    inset 0 -3px 12px rgba(0,0,0,0.7);
+                transform: translate(-50%, -50%) scale(1.12) translateY(-4px);
+            }
+        }
+        .piece.red {
+            background: 
+                radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #f8e7dc 0%, #e8c4a8 20%, #d4604a 60%, #b83820 100%);
+            color: #3d1810;
+            border-color: #8b2818;
+            text-shadow: 
+                0 1px 0 rgba(255, 200, 180, 0.5),
+                0 2px 3px rgba(0, 0, 0, 0.4),
+                1px 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        .piece.black {
+            background: 
+                radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #4a4a4a 0%, #333333 30%, #1a1a1a 70%, #0a0a0a 100%);
+            color: #e8d5bc;
+            border-color: #1a1a1a;
+            text-shadow: 
+                0 1px 0 rgba(100, 100, 100, 0.5),
+                0 2px 3px rgba(0, 0, 0, 0.6),
+                1px 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        .valid-move-indicator {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(0,255,0,0.6);
+            border: 2px solid rgba(0,200,0,0.8);
+            z-index: 5;
+            pointer-events: none;
+        }
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: background 0.3s;
+        }
+        .mode-btn {
+            background: transparent;
+            color: #222;
+            border: 1px solid #667eea;
+        }
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        /* 联网房间面板 */
+        .online-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .online-panel {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 320px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+        .online-panel h3 { margin: 0 0 10px 0; }
+        .online-panel input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .online-panel .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .online-panel button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-primary { background: #667eea; color: #fff; }
+        .btn-ghost { background: #f2f2f2; color: #333; }
+        button:hover {
+            background: #5568d3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .message {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        /* 将军状态指示 - 简洁版 */
+        .in-check-indicator {
+            text-align: center;
+            margin: 10px 0;
+            padding: 10px 20px;
+            background: rgba(220, 20, 60, 0.1);
+            border-left: 4px solid #dc143c;
+            border-radius: 4px;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #dc143c;
+        }
+        .hint-indicator {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            z-index: 30;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.95);
+            animation: hintPulse 1.2s ease-in-out infinite;
+        }
+        .hint-from {
+            background: rgba(0, 180, 255, 0.9);
+            border: 3px solid rgba(0, 120, 220, 0.95);
+        }
+        .hint-to {
+            background: rgba(255, 215, 0, 0.95);
+            border: 3px solid rgba(255, 165, 0, 0.95);
+        }
+        @keyframes hintPulse {
+            0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.9; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.9; }
+        }
+        /* 上一步棋高亮效果 */
+        .last-move-from,
+        .last-move-to {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            z-index: 4;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            animation: lastMovePulse 2s ease-in-out infinite;
+        }
+        .last-move-from {
+            background: radial-gradient(circle, rgba(100, 200, 255, 0.4) 0%, rgba(100, 200, 255, 0.1) 100%);
+            border: 3px solid rgba(100, 200, 255, 0.8);
+            box-shadow: 
+                0 0 20px rgba(100, 200, 255, 0.6),
+                inset 0 0 15px rgba(100, 200, 255, 0.3);
+        }
+        .last-move-to {
+            background: radial-gradient(circle, rgba(255, 200, 100, 0.5) 0%, rgba(255, 200, 100, 0.15) 100%);
+            border: 4px solid rgba(255, 165, 0, 0.9);
+            box-shadow: 
+                0 0 25px rgba(255, 165, 0, 0.7),
+                inset 0 0 20px rgba(255, 200, 100, 0.4);
+        }
+        @keyframes lastMovePulse {
+            0%, 100% { 
+                opacity: 0.7;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            50% { 
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.05);
+            }
+        }
+        /* 移动箭头效果 */
+        .move-arrow {
+            position: absolute;
+            z-index: 3;
+            pointer-events: none;
+            stroke: rgba(255, 165, 0, 0.8);
+            stroke-width: 4;
+            fill: none;
+            filter: drop-shadow(0 0 8px rgba(255, 165, 0, 0.8));
+            animation: arrowPulse 2s ease-in-out infinite;
+        }
+        @keyframes arrowPulse {
+            0%, 100% { 
+                opacity: 0.6;
+                stroke-width: 4;
+            }
+            50% { 
+                opacity: 1;
+                stroke-width: 5;
+            }
+        }
+        /* 棋子移动动画 - 增强版 */
+        .piece.moving {
+            animation: pieceMove 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 35;
+        }
+        @keyframes pieceMove {
+            0% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                filter: brightness(1);
+            }
+            30% {
+                transform: translate(-50%, -50%) scale(1.3) rotate(5deg) translateY(-10px);
+                filter: brightness(1.3) saturate(1.4);
+            }
+            60% {
+                transform: translate(-50%, -50%) scale(1.25) rotate(-3deg) translateY(-8px);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                filter: brightness(1);
+            }
+        }
+        /* 棋子点击反馈 */
+        .piece.clicked {
+            animation: pieceClick 0.2s ease-out;
+        }
+        @keyframes pieceClick {
+            0% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(0.95);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+        .message.winner {
+            color: #c00;
+            font-size: 1.5em;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+            margin-top: 10px;
+        }
+        .music-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            min-width: 200px;
+        }
+        .music-controls h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #333;
+        }
+        .music-buttons {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .music-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .music-btn:hover {
+            background: #5568d3;
+        }
+        .music-btn.active {
+            background: #4caf50;
+        }
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .volume-control input[type="range"] {
+            flex: 1;
+            height: 5px;
+            background: #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+        .volume-control input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            background: #667eea;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .volume-value {
+            font-size: 12px;
+            color: #666;
+            min-width: 35px;
+        }
+        /* 菜单样式 */
+        .menu-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 14px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            box-shadow: 
+                0 6px 20px rgba(102, 126, 234, 0.4),
+                0 0 0 0 rgba(102, 126, 234, 0.5);
+            z-index: 1001;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 1px;
+            min-width: 120px;
+            justify-content: center;
+            animation: menuPulse 3s ease-in-out infinite;
+        }
+        
+        @keyframes menuPulse {
+            0%, 100% {
+                box-shadow: 
+                    0 6px 20px rgba(102, 126, 234, 0.4),
+                    0 0 0 0 rgba(102, 126, 234, 0.5);
+            }
+            50% {
+                box-shadow: 
+                    0 8px 25px rgba(102, 126, 234, 0.6),
+                    0 0 0 5px rgba(102, 126, 234, 0.2);
+            }
+        }
+        
+        .menu-button:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 
+                0 10px 30px rgba(102, 126, 234, 0.6),
+                0 0 0 0 rgba(102, 126, 234, 0.5);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .menu-button:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1002;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .menu-overlay.show {
+            display: block;
+        }
+        .menu-panel {
+            position: fixed;
+            top: 0;
+            left: -400px;
+            width: 400px;
+            height: 100%;
+            background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
+            box-shadow: 
+                5px 0 30px rgba(0,0,0,0.3),
+                2px 0 10px rgba(102, 126, 234, 0.2);
+            z-index: 1003;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            overflow-y: auto;
+        }
+        .menu-panel.show {
+            left: 0;
+        }
+        .menu-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #667eea 100%);
+            background-size: 200% 200%;
+            animation: headerGradient 3s ease infinite;
+            color: white;
+            padding: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        @keyframes headerGradient {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .menu-header h2 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .menu-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .menu-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .menu-content {
+            padding: 20px;
+        }
+        .menu-section {
+            margin-bottom: 30px;
+        }
+        .menu-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 700;
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(90deg, #667eea 0%, #764ba2 50%, transparent 100%) 1;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .menu-item {
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border-radius: 12px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .menu-item:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateX(8px) scale(1.02);
+            border-color: rgba(102, 126, 234, 0.3);
+            box-shadow: 
+                0 4px 15px rgba(102, 126, 234, 0.4),
+                inset 0 1px 2px rgba(255,255,255,0.3);
+        }
+        .menu-item:hover .menu-item-icon {
+            transform: scale(1.2) rotate(5deg);
+        }
+        .menu-item:hover .menu-item-value {
+            color: rgba(255,255,255,0.9);
+        }
+        .menu-item-icon {
+            font-size: 22px;
+            transition: all 0.3s;
+        }
+        .menu-item-label {
+            flex: 1;
+        }
+        .menu-item-value {
+            color: #666;
+            font-size: 14px;
+        }
+        .difficulty-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .difficulty-option {
+            padding: 14px 18px;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: left;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .difficulty-option:hover {
+            border-color: #667eea;
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        .difficulty-option.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            box-shadow: 
+                0 6px 20px rgba(102, 126, 234, 0.4),
+                inset 0 1px 3px rgba(255,255,255,0.3);
+            transform: scale(1.02);
+        }
+        .difficulty-option.active strong {
+            color: white;
+        }
+        .menu-input-group {
+            margin-bottom: 15px;
+        }
+        .menu-input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-size: 14px;
+        }
+        .menu-input-group input[type="range"] {
+            width: 100%;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 菜单按钮 -->
+    <button class="menu-button" onclick="toggleMenu()">
+        <span>☰</span> 菜单
+    </button>
+
+    <!-- 菜单遮罩层 -->
+    <div class="menu-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+
+    <!-- 菜单面板 -->
+    <div class="menu-panel" id="menuPanel">
+        <div class="menu-header">
+            <h2>⚙️ 游戏设置</h2>
+            <button class="menu-close" onclick="closeMenu()">×</button>
+        </div>
+        <div class="menu-content">
+            <!-- 游戏设置 -->
+            <div class="menu-section">
+                <h3>🎮 游戏设置</h3>
+                <div class="menu-item" onclick="initGame()">
+                    <span class="menu-item-icon">🔄</span>
+                    <span class="menu-item-label">新游戏</span>
+                </div>
+                <div class="menu-item" onclick="resetGame()">
+                    <span class="menu-item-icon">↺</span>
+                    <span class="menu-item-label">重置游戏</span>
+                </div>
+                <div class="menu-item" onclick="undoMove(); closeMenu();">
+                    <span class="menu-item-icon">↶</span>
+                    <span class="menu-item-label">悔棋</span>
+                </div>
+            </div>
+
+            <!-- AI 个性 -->
+            <div class="menu-section">
+                <h3>🤖 AI 对手</h3>
+                <div class="difficulty-selector" id="personalitySelector">
+                    <!-- 动态加载AI个性选项 -->
+                </div>
+            </div>
+
+            <!-- 可视化功能 -->
+            <div class="menu-section">
+                <h3>🎯 可视化功能</h3>
+                <div class="menu-item" onclick="toggleHeatmap();">
+                    <span class="menu-item-icon">🔥</span>
+                    <span>钢铁侠视角（威胁热力图）</span>
+                    <span id="heatmapStatus" style="float: right; color: #999;">关闭</span>
+                </div>
+                <div style="font-size: 12px; color: #666; margin-top: 5px; padding-left: 30px;">
+                    <div>🔴 红色 = 红方控制区域（危险）</div>
+                    <div>🟢 绿色 = 黑方控制区域（安全）</div>
+                    <div>🟡 黄色 = 交战区（双方都有控制）</div>
+                </div>
+            </div>
+
+            <!-- 游戏模式 -->
+            <div class="menu-section">
+                <h3>⚔️ 游戏模式</h3>
+                <div class="menu-item" onclick="toggleFogOfWar();">
+                    <span class="menu-item-icon">🌫️</span>
+                    <span>迷雾战争模式</span>
+                    <span id="fogOfWarStatus" style="float: right; color: #999;">关闭</span>
+                </div>
+                <div style="font-size: 12px; color: #666; margin-top: 5px; padding-left: 30px;">
+                    <div>🚗 车/炮：直线攻击视野</div>
+                    <div>🐎 马：跳跃点视野</div>
+                    <div>👤 士/象/兵/将：周围1格</div>
+                    <div>🏰 初始可见：底线+九宫格</div>
+                    <div>💡 探索区域永久点亮</div>
+                    <div>🌫️ 其他区域需派兵探索</div>
+                </div>
+            </div>
+
+            <!-- 音乐设置 -->
+            <div class="menu-section">
+                <h3>🎵 音乐设置</h3>
+                <div class="menu-item" onclick="toggleMusic(); closeMenu();">
+                    <span class="menu-item-icon">🎵</span>
+                    <span class="menu-item-label">播放/暂停</span>
+                    <span class="menu-item-value" id="musicStatus">未播放</span>
+                </div>
+                <div class="menu-item" onclick="changeMusic();">
+                    <span class="menu-item-icon">⏭️</span>
+                    <span class="menu-item-label">切换音乐</span>
+                </div>
+                <div class="menu-input-group">
+                    <label>音量: <span id="menuVolumeValue">50%</span></label>
+                    <input type="range" id="menuVolumeSlider" min="0" max="100" value="50" 
+                           oninput="setVolume(this.value); updateMenuVolumeDisplay(this.value);">
+                </div>
+            </div>
+
+            <!-- 帮助 -->
+            <div class="menu-section">
+                <h3>❓ 帮助</h3>
+                <div class="menu-item" onclick="showHelp()">
+                    <span class="menu-item-icon">📖</span>
+                    <span class="menu-item-label">游戏规则</span>
+                </div>
+                <div class="menu-item" onclick="showAbout()">
+                    <span class="menu-item-icon">ℹ️</span>
+                    <span class="menu-item-label">关于游戏</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 音乐控制面板 -->
+    <div class="music-controls">
+        <h3>🎵 背景音乐</h3>
+        <div class="music-buttons">
+            <button class="music-btn" id="playPauseBtn" onclick="toggleMusic()">播放</button>
+            <button class="music-btn" onclick="changeMusic()">切换</button>
+        </div>
+        <div class="volume-control">
+            <span>🔊</span>
+            <input type="range" id="volumeSlider" min="0" max="100" value="50" oninput="setVolume(this.value)">
+            <span class="volume-value" id="volumeValue">50%</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>中国象棋人机对战</h1>
+        <div class="game-info">
+            <span id="turn-info">红方回合</span>
+        </div>
+        <div id="check-indicator" style="display: none;" class="in-check-indicator">
+            ⚠️ 将军！请保护您的将帅
+        </div>
+        <div class="board-container">
+            <div class="board">
+                <canvas id="boardCanvas" width="540" height="600"></canvas>
+                <div id="piecesContainer"></div>
+                <div id="fogContainer"></div>
+            </div>
+        </div>
+        <div class="message" id="message"></div>
+        <div class="controls">
+            <button onclick="initGame()">新游戏</button>
+            <button onclick="resetGame()">重置</button>
+            <button onclick="showHint()">提示</button>
+            <button onclick="undoMove()" id="undoBtn">悔棋</button>
+        </div>
+        <div class="controls" id="modeSelection">
+            <span style="margin-right:10px;">模式：</span>
+            <button class="mode-btn active" id="modePvE" onclick="setMode('pve')">人机对战</button>
+            <button class="mode-btn" id="modePvP" onclick="setMode('pvp_local')">本地双人</button>
+            <button class="mode-btn" id="modeOnline" onclick="setMode('pvp_online')">联网对战</button>
+        </div>
+        <div class="controls" id="onlineInline" style="display:none;">
+            <span id="onlineInfo" style="margin-right:8px;">未加入房间</span>
+            <button onclick="openOnlinePanel()">创建/加入房间</button>
+            <button onclick="leaveOnlineRoom()">离开房间</button>
+        </div>
+        <div class="loading" id="loading" style="display:none;">AI 思考中...</div>
+    <!-- 联网房间面板 -->
+    <div class="online-overlay" id="onlineOverlay">
+        <div class="online-panel">
+            <h3>联网对战</h3>
+            <div id="onlineStatus" style="color:#666; margin-bottom:8px;">创建房间或输入房间号加入</div>
+            <input id="roomInput" type="text" placeholder="房间号（留空则创建）">
+            <div class="btn-row">
+                <button class="btn-primary" onclick="onlineCreate()">创建房间</button>
+                <button class="btn-ghost" onclick="onlineJoin()">加入房间</button>
+            </div>
+            <div class="btn-row">
+                <button class="btn-ghost" onclick="closeOnlinePanel()">取消</button>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        const pieceMap = {
+            'r': '車', 'n': '馬', 'b': '象', 'a': '士', 'k': '将', 'c': '砲', 'p': '卒',
+            'R': '車', 'N': '馬', 'B': '相', 'A': '仕', 'K': '帅', 'C': '炮', 'P': '兵'
+        };
+        
+        let board = [];
+        let selectedCell = null;
+        let validMoves = [];
+        let currentTurn = 'RED';
+        let gameOver = false;
+        let fogOfWar = false; // 是否开启迷雾模式
+        let visibilityData = null; // 视野数据
+        let hintMove = null; // 提示走法
+        let gameMode = '{{ initial_mode|default("pve") }}';
+        let fogEnabled = true;
+        let lastMove = null; // 记录上一步棋的起点和终点
+        // 联网对战状态
+        let roomId = '{{ room_id|default("") }}';
+        let playerToken = '{{ player_token|default("") }}';
+        let playerSide = '{{ player_side|default("") }}';
+        let onlinePlayerCount = 0;
+        let stateTimer = null;
+
+        function initGame() {
+            console.log('初始化游戏，模式:', gameMode, '迷雾:', fogOfWar);
+            if (gameMode === 'pvp_online') {
+                initOnlineGame();
+                return;
+            }
+            fetch('/api/init', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    personality: currentPersonality,
+                    fog_of_war: fogOfWar,
+                    mode: gameMode
+                })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    board = data.board;
+                    console.log('接收到的 board 数据（前3行）:', board.slice(0, 3));
+                    currentTurn = data.turn;
+                    gameOver = false;
+                    selectedCell = null;
+                    validMoves = [];
+                    fogOfWar = data.fog_of_war || false;
+                    hintMove = null;
+                    
+                    if (data.personality) {
+                        currentPersonality = data.personality;
+                        renderPersonalitySelector();
+                    }
+                    
+                    if (data.mode) {
+                        gameMode = data.mode;
+                        applyModeButtons();
+                    }
+
+                    updateFogAvailability();
+                    if (fogOfWar) {
+                        console.log('迷雾模式已开启，加载视野数据...');
+                        loadVisibility();
+                    } else {
+                        visibilityData = null;
+                        renderBoard();
+                    }
+                    
+                    updateTurnInfo();
+                    updateUndoButton();
+                });
+        }
+
+        function resetGame() {
+            initGame();
+            document.getElementById('message').textContent = '';
+            document.getElementById('message').className = 'message';
+            gameOver = false;
+            hintMove = null;
+        }
+
+        function applyModeButtons() {
+            document.getElementById('modePvE').classList.toggle('active', gameMode === 'pve');
+            document.getElementById('modePvP').classList.toggle('active', gameMode === 'pvp_local');
+            document.getElementById('modeOnline').classList.toggle('active', gameMode === 'pvp_online');
+            document.getElementById('onlineInline').style.display = (gameMode === 'pvp_online') ? 'flex' : 'none';
+            
+            // 始终隐藏模式选择按钮（通过首页切换模式）
+            const modeSel = document.getElementById('modeSelection');
+            if (modeSel) {
+                modeSel.style.display = 'none';
+            }
+            
+            updateOnlineInfo();
+        }
+
+        function updateFogAvailability() {
+            const statusEl = document.getElementById('fogOfWarStatus');
+            const fogSection = document.querySelector('[onclick="toggleFogOfWar();"]');
+            
+            // 本地双人和联网对战都不支持迷雾
+            if (gameMode === 'pvp_local' || gameMode === 'pvp_online') {
+                fogOfWar = false;
+                fogEnabled = false;
+                if (statusEl) statusEl.textContent = '关闭';
+                if (fogSection) {
+                    fogSection.style.pointerEvents = 'none';
+                    fogSection.style.opacity = '0.5';
+                }
+            } else {
+                fogEnabled = true;
+                if (statusEl) statusEl.textContent = fogOfWar ? '开启' : '关闭';
+                if (fogSection) {
+                    fogSection.style.pointerEvents = 'auto';
+                    fogSection.style.opacity = '1';
+                }
+            }
+        }
+
+        function setMode(mode) {
+            gameMode = mode;
+            applyModeButtons();
+            updateFogAvailability();
+            initGame();
+        }
+
+        // ===== 联网对战：房间创建/加入 & 轮询 =====
+        function openOnlinePanel(message) {
+            const overlay = document.getElementById('onlineOverlay');
+            const statusEl = document.getElementById('onlineStatus');
+            if (statusEl) statusEl.textContent = message || '创建房间或输入房间号加入';
+            overlay.style.display = 'flex';
+        }
+
+        function closeOnlinePanel() {
+            const overlay = document.getElementById('onlineOverlay');
+            overlay.style.display = 'none';
+        }
+
+        function onlineCreate() {
+            fetch('/api/room/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fog_of_war: false })  // 强制关闭迷雾
+            }).then(r => r.json()).then(data => {
+                if (data.status !== 'success') throw new Error(data.message || '创建失败');
+                roomId = data.room_id;
+                playerToken = data.token;
+                playerSide = data.side;
+                document.getElementById('onlineStatus').textContent = `房间创建成功：${roomId}，等待对手加入`;
+                document.getElementById('roomInput').value = roomId;
+                updateOnlineInfo();
+                closeOnlinePanel();
+                startOnlinePolling();
+            }).catch(err => {
+                alert(err.message || err);
+            });
+        }
+
+        function onlineJoin() {
+            const rid = document.getElementById('roomInput').value.trim();
+            if (!rid) {
+                alert('请输入房间号');
+                return;
+            }
+            fetch('/api/room/join', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ room_id: rid })
+            }).then(r => r.json()).then(data => {
+                if (data.status !== 'success') throw new Error(data.message || '加入失败');
+                roomId = data.room_id;
+                playerToken = data.token;
+                playerSide = data.side;
+                updateOnlineInfo();
+                closeOnlinePanel();
+                startOnlinePolling();
+            }).catch(err => {
+                alert(err.message || err);
+            });
+        }
+
+        function initOnlineGame() {
+            hintMove = null;
+            gameOver = false;
+            selectedCell = null;
+            validMoves = [];
+            applyModeButtons();
+            updateFogAvailability();
+
+            if (stateTimer) {
+                clearInterval(stateTimer);
+                stateTimer = null;
+            }
+
+            if (!roomId || !playerToken) {
+                openOnlinePanel();
+            } else {
+                startOnlinePolling();
+            }
+        }
+
+        function leaveOnlineRoom() {
+            roomId = '';
+            playerToken = '';
+            playerSide = '';
+            if (stateTimer) {
+                clearInterval(stateTimer);
+                stateTimer = null;
+            }
+            updateOnlineInfo();
+            openOnlinePanel('已离开房间，请重新创建或加入');
+        }
+
+        function startOnlinePolling() {
+            fetchOnlineState();
+            if (stateTimer) clearInterval(stateTimer);
+            stateTimer = setInterval(fetchOnlineState, 1500);
+        }
+
+        function updateOnlineInfo(playerCount) {
+            if (playerCount !== undefined) onlinePlayerCount = playerCount;
+            const info = document.getElementById('onlineInfo');
+            if (!info) return;
+            if (gameMode !== 'pvp_online') {
+                info.textContent = '未加入房间';
+                return;
+            }
+            if (roomId && playerToken) {
+                const sideTxt = playerSide === 'RED' ? '红' : (playerSide === 'BLACK' ? '黑' : '');
+                let statusTxt = '';
+                if (playerCount !== undefined) {
+                    statusTxt = playerCount >= 2 ? ' | 对战中' : ' | 等待对手加入...';
+                }
+                info.textContent = `房间：${roomId}${sideTxt ? ' | 我方：' + sideTxt : ''}${statusTxt}`;
+            } else {
+                info.textContent = '未加入房间';
+            }
+        }
+
+        function initOnlineGame() {
+            // 关闭提示/AI/热力图（仅保留基础对弈）
+            hintMove = null;
+            gameOver = false;
+            selectedCell = null;
+            validMoves = [];
+            applyModeButtons();
+            updateFogAvailability();
+
+            if (stateTimer) {
+                clearInterval(stateTimer);
+                stateTimer = null;
+            }
+
+            if (!roomId || !playerToken) {
+                openOnlinePanel();
+            } else {
+                startOnlinePolling();
+            }
+        }
+
+        function fetchOnlineState() {
+            if (!roomId || !playerToken) {
+                if (stateTimer) {
+                    clearInterval(stateTimer);
+                    stateTimer = null;
+                }
+                openOnlinePanel('房间未建立，请创建或加入');
+                return;
+            }
+            const params = new URLSearchParams({ room_id: roomId, token: playerToken });
+            fetch('/api/room/state?' + params.toString())
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status !== 'success') throw new Error(data.message || '获取房间状态失败');
+                    board = data.board;
+                    currentTurn = data.turn;
+                    gameOver = data.game_over;
+                    fogOfWar = data.fog_of_war;
+                    visibilityData = null; // 已按视野裁剪
+                    hintMove = null;
+                    // 使用 updateOnlineInfo 统一更新状态
+                    updateOnlineInfo(data.player_count);
+                    
+                    renderBoard();
+                    updateTurnInfo();
+                    updateUndoButton();
+                    checkForCheck();
+                    if (gameOver) {
+                        const winner = data.winner === 'RED' ? '红方' : '黑方';
+                        document.getElementById('message').textContent = `${winner}获胜！`;
+                        document.getElementById('message').className = 'message winner';
+                    } else {
+                        document.getElementById('message').textContent = '';
+                        document.getElementById('message').className = 'message';
+                    }
+                })
+                .catch(err => {
+                    console.error('state error', err);
+                    // 失败时停止轮询并提示
+                    if (stateTimer) {
+                        clearInterval(stateTimer);
+                        stateTimer = null;
+                    }
+                    openOnlinePanel(err.message || '房间不存在或无权限');
+                });
+        }
+
+        function updateTurnInfo() {
+            const turnInfo = document.getElementById('turn-info');
+            if (gameMode === 'pve') {
+                turnInfo.textContent = currentTurn === 'RED' ? '红方回合' : '黑方回合（AI）';
+            } else {
+                turnInfo.textContent = currentTurn === 'RED' ? '红方回合' : '黑方回合';
+            }
+            turnInfo.style.color = currentTurn === 'RED' ? '#c00' : '#000';
+        }
+        
+        function checkForCheck() {
+            // 检测是否被将军
+            fetch('/api/check-status')
+                .then(r => r.json())
+                .then(data => {
+                    const checkIndicator = document.getElementById('check-indicator');
+                    if (data.in_check) {
+                        // 只有当前回合方被将军才显示
+                        if ((data.side === 'RED' && currentTurn === 'RED') || 
+                            (data.side === 'BLACK' && currentTurn === 'BLACK')) {
+                            checkIndicator.textContent = '⚠️ 将军！请保护您的将帅';
+                            checkIndicator.style.display = 'block';
+                        } else {
+                            checkIndicator.style.display = 'none';
+                        }
+                    } else {
+                        checkIndicator.style.display = 'none';
+                    }
+                })
+                .catch(err => console.error('检查将军状态失败:', err));
+        }
+
+        const GRID_SIZE = 60;
+        const MARGIN_X = 30;  // 棋盘左边距（与 board padding 一致）
+        const MARGIN_Y = 30;  // 棋盘上边距（与 board padding 一致）
+        
+        function gridToPixel(row, col) {
+            // 计算交叉点的像素坐标
+            // row 0 是顶部（黑方），row 9 是底部（红方）
+            const x = MARGIN_X + col * GRID_SIZE;
+            const y = MARGIN_Y + row * GRID_SIZE;
+            return {x, y};
+        }
+        
+        function pixelToGrid(x, y) {
+            const col = Math.round((x - MARGIN_X) / GRID_SIZE);
+            const row = Math.round((y - MARGIN_Y) / GRID_SIZE);
+            if (0 <= row && row < 10 && 0 <= col && col < 9) {
+                return {row, col};
+            }
+            return null;
+        }
+        
+        function drawMoveArrow(fromPos, toPos, container) {
+            // 创建SVG箭头
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.style.position = 'absolute';
+            svg.style.left = '0';
+            svg.style.top = '0';
+            svg.style.width = '540px';
+            svg.style.height = '600px';
+            svg.style.pointerEvents = 'none';
+            svg.style.zIndex = '3';
+            
+            // 计算箭头路径
+            const dx = toPos.x - fromPos.x;
+            const dy = toPos.y - fromPos.y;
+            const angle = Math.atan2(dy, dx);
+            const length = Math.sqrt(dx * dx + dy * dy);
+            
+            // 缩短箭头，不要覆盖棋子中心
+            const startOffset = 25;
+            const endOffset = 25;
+            const startX = fromPos.x + Math.cos(angle) * startOffset;
+            const startY = fromPos.y + Math.sin(angle) * startOffset;
+            const endX = toPos.x - Math.cos(angle) * endOffset;
+            const endY = toPos.y - Math.sin(angle) * endOffset;
+            
+            // 绘制箭头线
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', startX);
+            line.setAttribute('y1', startY);
+            line.setAttribute('x2', endX);
+            line.setAttribute('y2', endY);
+            line.setAttribute('class', 'move-arrow');
+            svg.appendChild(line);
+            
+            // 绘制箭头头部
+            const arrowSize = 12;
+            const arrowAngle1 = angle + Math.PI * 0.8;
+            const arrowAngle2 = angle - Math.PI * 0.8;
+            
+            const arrow1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            arrow1.setAttribute('x1', endX);
+            arrow1.setAttribute('y1', endY);
+            arrow1.setAttribute('x2', endX + Math.cos(arrowAngle1) * arrowSize);
+            arrow1.setAttribute('y2', endY + Math.sin(arrowAngle1) * arrowSize);
+            arrow1.setAttribute('class', 'move-arrow');
+            svg.appendChild(arrow1);
+            
+            const arrow2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            arrow2.setAttribute('x1', endX);
+            arrow2.setAttribute('y1', endY);
+            arrow2.setAttribute('x2', endX + Math.cos(arrowAngle2) * arrowSize);
+            arrow2.setAttribute('y2', endY + Math.sin(arrowAngle2) * arrowSize);
+            arrow2.setAttribute('class', 'move-arrow');
+            svg.appendChild(arrow2);
+            
+            container.appendChild(svg);
+        }
+        
+        function drawBoard() {
+            const canvas = document.getElementById('boardCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 清空画布（这会清除之前的所有内容，包括迷雾）
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制横线 (10条)
+            for (let i = 0; i < 10; i++) {
+                const start = gridToPixel(i, 0);
+                const end = gridToPixel(i, 8);
+                ctx.beginPath();
+                ctx.moveTo(start.x, start.y);
+                ctx.lineTo(end.x, end.y);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+            
+            // 绘制竖线 (楚河汉界断开)
+            for (let i = 0; i < 9; i++) {
+                if (i === 0 || i === 8) {
+                    // 左右两条边线贯通
+                    const start = gridToPixel(0, i);
+                    const end = gridToPixel(9, i);
+                    ctx.beginPath();
+                    ctx.moveTo(start.x, start.y);
+                    ctx.lineTo(end.x, end.y);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                } else {
+                    // 其他竖线在楚河汉界处断开
+                    const topStart = gridToPixel(0, i);
+                    const topEnd = gridToPixel(4, i);
+                    const bottomStart = gridToPixel(5, i);
+                    const bottomEnd = gridToPixel(9, i);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(topStart.x, topStart.y);
+                    ctx.lineTo(topEnd.x, topEnd.y);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(bottomStart.x, bottomStart.y);
+                    ctx.lineTo(bottomEnd.x, bottomEnd.y);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+            }
+            
+            // 绘制九宫格斜线
+            // 黑方 (顶部)
+            ctx.beginPath();
+            ctx.moveTo(gridToPixel(0, 3).x, gridToPixel(0, 3).y);
+            ctx.lineTo(gridToPixel(2, 5).x, gridToPixel(2, 5).y);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(gridToPixel(0, 5).x, gridToPixel(0, 5).y);
+            ctx.lineTo(gridToPixel(2, 3).x, gridToPixel(2, 3).y);
+            ctx.stroke();
+            
+            // 红方 (底部)
+            ctx.beginPath();
+            ctx.moveTo(gridToPixel(7, 3).x, gridToPixel(7, 3).y);
+            ctx.lineTo(gridToPixel(9, 5).x, gridToPixel(9, 5).y);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(gridToPixel(7, 5).x, gridToPixel(7, 5).y);
+            ctx.lineTo(gridToPixel(9, 3).x, gridToPixel(9, 3).y);
+            ctx.stroke();
+            
+            // 绘制"楚河汉界"文字
+            // 楚河汉界在 row 4 和 row 5 之间，文字应该居中显示
+            ctx.font = 'bold 28px "Microsoft YaHei", Arial';
+            ctx.fillStyle = '#8b4513';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            // 计算楚河汉界中间位置的 Y 坐标（row 4 和 row 5 之间）
+            const riverY = (gridToPixel(4, 0).y + gridToPixel(5, 0).y) / 2;
+            // "漢界"在左边（col 1-2 之间）
+            ctx.fillText('漢界', gridToPixel(4.5, 1.5).x, riverY);
+            // "楚河"在右边（col 7-8 之间）
+            ctx.fillText('楚河', gridToPixel(4.5, 7.5).x, riverY);
+        }
+        
+        function renderBoard() {
+            // 调试：检查 board 数据
+            if (fogOfWar) {
+                const blackHalfPieces = [];
+                for (let r = 0; r < 5; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (board[r][c] !== '?' && board[r][c] !== '.') {
+                            blackHalfPieces.push(`(${r},${c})=${board[r][c]}`);
+                        }
+                    }
+                }
+                console.log('🔍 迷雾模式 - 黑方半场可见棋子:', blackHalfPieces.length, '个', blackHalfPieces);
+            }
+            
+            // 绘制棋盘
+            drawBoard();
+            
+            // 如果显示热力图，在棋盘绘制后、棋子绘制前绘制热力图
+            if (showHeatmap && heatmapData && redControlData && blackControlData) {
+                renderHeatmap();
+            }
+            
+            // 注意：迷雾在棋子绘制后渲染，使用独立的fogContainer
+            // 清除之前的棋子
+            const piecesContainer = document.getElementById('piecesContainer');
+            piecesContainer.innerHTML = '';
+            
+            // 清除之前的合法走法指示器
+            document.querySelectorAll('.valid-move-indicator').forEach(el => el.remove());
+            
+            // 绘制棋子（只绘制可见的棋子）
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const piece = board[r][c];
+                    
+                    // 后端已经把不可见的棋子替换为 '?'，所以直接判断即可
+                    if (piece !== '.' && piece !== '?') {
+                        const pos = gridToPixel(r, c);
+                        const pieceEl = document.createElement('div');
+                        const isRed = piece === piece.toUpperCase() && piece !== '.';
+                        pieceEl.className = `piece ${isRed ? 'red' : 'black'}`;
+                        pieceEl.textContent = pieceMap[piece] || piece;
+                        // 使用 transform 居中，棋子中心对准交叉点
+                        pieceEl.style.left = pos.x + 'px';
+                        pieceEl.style.top = pos.y + 'px';
+                        pieceEl.dataset.row = r;
+                        pieceEl.dataset.col = c;
+                        pieceEl.onclick = (e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            // 添加点击动画
+                            pieceEl.classList.add('clicked');
+                            setTimeout(() => pieceEl.classList.remove('clicked'), 200);
+                            handleCellClick(r, c);
+                        };
+                        
+                        // 如果是选中的棋子，添加选中样式
+                        if (selectedCell && selectedCell[0] === r && selectedCell[1] === c) {
+                            pieceEl.classList.add('selected');
+                        }
+                        
+                        piecesContainer.appendChild(pieceEl);
+                    }
+                }
+            }
+            
+            // 绘制合法走法指示器
+            validMoves.forEach(move => {
+                const [tr, tc] = move[1];
+                const pos = gridToPixel(tr, tc);
+                const indicator = document.createElement('div');
+                indicator.className = 'valid-move-indicator';
+                // 使用 transform 居中
+                indicator.style.left = pos.x + 'px';
+                indicator.style.top = pos.y + 'px';
+                indicator.style.transform = 'translate(-50%, -50%)';
+                piecesContainer.appendChild(indicator);
+            });
+
+            // 绘制提示走法指示器（起点+终点）
+            if (hintMove && hintMove.from && hintMove.to) {
+                const [fr, fc] = hintMove.from;
+                const [tr, tc] = hintMove.to;
+                const fromPos = gridToPixel(fr, fc);
+                const toPos = gridToPixel(tr, tc);
+                const fromInd = document.createElement('div');
+                fromInd.className = 'hint-indicator hint-from';
+                fromInd.style.left = fromPos.x + 'px';
+                fromInd.style.top = fromPos.y + 'px';
+                piecesContainer.appendChild(fromInd);
+                const toInd = document.createElement('div');
+                toInd.className = 'hint-indicator hint-to';
+                toInd.style.left = toPos.x + 'px';
+                toInd.style.top = toPos.y + 'px';
+                piecesContainer.appendChild(toInd);
+            }
+            
+            // 绘制上一步棋的高亮效果（起点+终点+箭头）
+            if (lastMove && lastMove.from && lastMove.to) {
+                const [fr, fc] = lastMove.from;
+                const [tr, tc] = lastMove.to;
+                const fromPos = gridToPixel(fr, fc);
+                const toPos = gridToPixel(tr, tc);
+                
+                // 起点高亮（蓝色圆圈）
+                const fromHighlight = document.createElement('div');
+                fromHighlight.className = 'last-move-from';
+                fromHighlight.style.left = fromPos.x + 'px';
+                fromHighlight.style.top = fromPos.y + 'px';
+                piecesContainer.appendChild(fromHighlight);
+                
+                // 终点高亮（橙色圆圈）
+                const toHighlight = document.createElement('div');
+                toHighlight.className = 'last-move-to';
+                toHighlight.style.left = toPos.x + 'px';
+                toHighlight.style.top = toPos.y + 'px';
+                piecesContainer.appendChild(toHighlight);
+                
+                // 绘制箭头
+                drawMoveArrow(fromPos, toPos, piecesContainer);
+            }
+            
+            // 如果开启迷雾模式，在棋子绘制后绘制迷雾覆盖层（覆盖不可见的棋子）
+            if (fogOfWar) {
+                renderFogOfWar();
+            }
+        }
+        
+        function renderHeatmap() {
+            if (!heatmapData || !redControlData || !blackControlData) {
+                console.log('热力图数据不完整，跳过渲染', {
+                    hasHeatmap: !!heatmapData,
+                    hasRed: !!redControlData,
+                    hasBlack: !!blackControlData
+                });
+                return;
+            }
+            
+            console.log('开始渲染热力图...');
+            
+            const canvas = document.getElementById('boardCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 保存当前状态
+            ctx.save();
+            
+            // 计算最大控制力（用于归一化）
+            let maxRed = 0, maxBlack = 0;
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    maxRed = Math.max(maxRed, redControlData[r][c]);
+                    maxBlack = Math.max(maxBlack, blackControlData[r][c]);
+                }
+            }
+            const maxControl = Math.max(maxRed, maxBlack);
+            
+            if (maxControl === 0) {
+                ctx.restore();
+                return;
+            }
+            
+            // 绘制每个格子的热力图
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const redControl = redControlData[r][c];
+                    const blackControl = blackControlData[r][c];
+                    
+                    // 如果双方都没有控制，跳过
+                    if (redControl === 0 && blackControl === 0) continue;
+                    
+                    const pos = gridToPixel(r, c);
+                    const cellSize = GRID_SIZE * 0.75; // 稍微小一点，不覆盖整个格子
+                    
+                    // 根据控制力确定颜色
+                    let color;
+                    const redIntensity = Math.min(1, redControl / maxControl);
+                    const blackIntensity = Math.min(1, blackControl / maxControl);
+                    
+                    if (redControl > 0 && blackControl > 0) {
+                        // 交战区：黄色（双方都有控制）
+                        const intensity = Math.min(1, (redIntensity + blackIntensity) / 2);
+                        color = `rgba(255, 255, 0, ${intensity * 0.7})`;
+                    } else if (redControl > 0) {
+                        // 红方控制：红色系
+                        color = `rgba(255, 0, 0, ${redIntensity * 0.6})`;
+                    } else if (blackControl > 0) {
+                        // 黑方控制：绿色系
+                        color = `rgba(0, 255, 0, ${blackIntensity * 0.6})`;
+                    } else {
+                        continue;
+                    }
+                    
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, cellSize / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // 恢复状态
+            ctx.restore();
+        }
+        
+        function loadHeatmap() {
+            if (!showHeatmap) return;
+            
+            fetch('/api/heatmap')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        heatmapData = data.heatmap;
+                        redControlData = data.red_control;
+                        blackControlData = data.black_control;
+                        renderBoard(); // 重新渲染棋盘以显示热力图
+                    }
+                })
+                .catch(err => {
+                    console.error('加载热力图失败:', err);
+                });
+        }
+        
+        function toggleHeatmap() {
+            showHeatmap = !showHeatmap;
+            const statusEl = document.getElementById('heatmapStatus');
+            if (statusEl) {
+                statusEl.textContent = showHeatmap ? '开启' : '关闭';
+            }
+            
+            // 保存到localStorage
+            localStorage.setItem('showHeatmap', showHeatmap);
+            
+            if (showHeatmap) {
+                // 开启时立即加载并显示
+                loadHeatmap();
+            } else {
+                // 关闭时清除数据并重新渲染
+                heatmapData = null;
+                redControlData = null;
+                blackControlData = null;
+                renderBoard();
+            }
+        }
+        
+        function loadHeatmapSetting() {
+            const saved = localStorage.getItem('showHeatmap');
+            if (saved === 'true') {
+                showHeatmap = true;
+                const statusEl = document.getElementById('heatmapStatus');
+                if (statusEl) {
+                    statusEl.textContent = '开启';
+                }
+            }
+        }
+        
+        function renderFogOfWar() {
+            if (!fogOfWar) {
+                return;
+            }
+            
+            const fogContainer = document.getElementById('fogContainer');
+            if (!fogContainer) {
+                console.error('迷雾容器未找到');
+                return;
+            }
+            
+            // 清空之前的迷雾
+            fogContainer.innerHTML = '';
+            
+            let fogCount = 0;
+            
+            // 使用visibilityData来渲染迷雾（如果有的话）
+            if (visibilityData && visibilityData.length === 10) {
+                // 根据visibility数据渲染
+                for (let r = 0; r < 10; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (!visibilityData[r][c]) {
+                            // 不可见区域，创建迷雾
+                            fogCount++;
+                            const pos = gridToPixel(r, c);
+                            const fogCell = document.createElement('div');
+                            fogCell.className = 'fog-cell';
+                            
+                            // 随机显示不同的迷雾图标
+                            const fogIcons = ['?', '🌫️', '❓'];
+                            const randomIcon = fogIcons[Math.floor(Math.random() * fogIcons.length)];
+                            fogCell.textContent = randomIcon;
+                            
+                            fogCell.style.left = pos.x + 'px';
+                            fogCell.style.top = pos.y + 'px';
+                            
+                            // 添加随机延迟动画
+                            fogCell.style.animationDelay = `${Math.random() * 2}s`;
+                            fogCell.title = '未探索区域';
+                            
+                            fogContainer.appendChild(fogCell);
+                        }
+                    }
+                }
+            } else {
+                // 降级处理：根据board中的'?'渲染
+                for (let r = 0; r < 10; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (board[r][c] === '?') {
+                            fogCount++;
+                            const pos = gridToPixel(r, c);
+                            const fogCell = document.createElement('div');
+                            fogCell.className = 'fog-cell';
+                            fogCell.textContent = '?';
+                            fogCell.style.left = pos.x + 'px';
+                            fogCell.style.top = pos.y + 'px';
+                            fogCell.style.animationDelay = `${Math.random() * 2}s`;
+                            fogCell.title = '未探索区域';
+                            fogContainer.appendChild(fogCell);
+                        }
+                    }
+                }
+            }
+            
+            console.log(`迷雾渲染完成，迷雾格子数: ${fogCount}`);
+        }
+        
+        function loadVisibility() {
+            if (!fogOfWar) {
+                console.log('迷雾模式未开启，跳过加载视野');
+                visibilityData = null;
+                return;
+            }
+            
+            console.log('开始加载视野数据...');
+            fetch('/api/visibility')
+                .then(r => {
+                    if (!r.ok) {
+                        throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+                    }
+                    return r.json();
+                })
+                .then(data => {
+                    console.log('视野数据响应:', data);
+                    if (data.status === 'success' && data.visibility) {
+                        visibilityData = data.visibility;
+                        const visibleCount = visibilityData.flat().filter(v => v === true).length;
+                        const fogCount = visibilityData.flat().filter(v => v === false).length;
+                        console.log('视野数据已加载，可见格子数:', visibleCount, '迷雾格子数:', fogCount);
+                        console.log('视野数据示例（前3行）:', visibilityData.slice(0, 3));
+                        // 使用visibility数据渲染迷雾
+                        renderFogOfWar();
+                    } else {
+                        console.error('加载视野数据失败:', data.message || '未知错误');
+                        visibilityData = null;
+                    }
+                })
+                .catch(err => {
+                    console.error('加载视野数据失败:', err);
+                    visibilityData = null;
+                });
+        }
+        
+        function toggleFogOfWar() {
+            if (!fogEnabled) {
+                alert('本地双人模式不支持迷雾');
+                return;
+            }
+            const newValue = !fogOfWar;
+            const statusEl = document.getElementById('fogOfWarStatus');
+            
+            if (newValue) {
+                // 开启迷雾模式
+                if (confirm('开启迷雾模式将重新开始游戏，确定要继续吗？')) {
+                    fogOfWar = true;
+                    if (statusEl) {
+                        statusEl.textContent = '开启';
+                    }
+                    console.log('开启迷雾模式，重新初始化游戏');
+                    initGame();
+                }
+            } else {
+                // 关闭迷雾模式
+                if (confirm('关闭迷雾模式将重新开始游戏，确定要继续吗？')) {
+                    fogOfWar = false;
+                    if (statusEl) {
+                        statusEl.textContent = '关闭';
+                    }
+                    console.log('关闭迷雾模式，重新初始化游戏');
+                    initGame();
+                }
+            }
+        }
+        
+        function loadFogOfWarSetting() {
+            // 永久忽略 localStorage，默认不自动开启迷雾
+            fogOfWar = false;
+            const statusEl = document.getElementById('fogOfWarStatus');
+            if (statusEl) {
+                statusEl.textContent = '关闭';
+            }
+        }
+        
+        // 为 Canvas 添加点击事件（在初始化时绑定）
+        // 注意：棋子点击事件会阻止冒泡，所以Canvas点击主要用于点击空白位置
+        window.addEventListener('load', function() {
+            const canvas = document.getElementById('boardCanvas');
+            if (canvas) {
+                canvas.addEventListener('click', function(e) {
+                    // 只在点击空白位置时处理（棋子点击会被阻止冒泡）
+                    const rect = this.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const grid = pixelToGrid(x, y);
+                    if (grid) {
+                        handleCellClick(grid.row, grid.col);
+                    }
+                });
+            }
+        });
+
+        function handleCellClick(row, col) {
+            if (gameOver) return;
+
+            // 联网模式下，必须等待对手加入
+            if (gameMode === 'pvp_online' && onlinePlayerCount < 2) {
+                alert('请等待对手加入后再开始游戏');
+                return;
+            }
+
+            const piece = board[row][col];
+            const pieceIsRed = piece !== '.' && piece === piece.toUpperCase();
+            const pieceIsBlack = piece !== '.' && piece === piece.toLowerCase();
+            const isCurrentSidePiece =
+                (currentTurn === 'RED' && pieceIsRed) ||
+                (currentTurn === 'BLACK' && pieceIsBlack);
+
+            // 人机模式仅允许红方操作；本地双人允许当前轮到一方操作
+            if (gameMode === 'pve' && currentTurn !== 'RED') return;
+            if (!isCurrentSidePiece && !selectedCell) return;
+            
+            if (selectedCell) {
+                const [sr, sc] = selectedCell;
+                // 如果点击的是同一个位置，取消选中
+                if (sr === row && sc === col) {
+                    selectedCell = null;
+                    validMoves = [];
+                    renderBoard();
+                    return;
+                }
+                
+                const move = [[sr, sc], [row, col]];
+                
+                if (isValidMove(move)) {
+                    makeMove(move);
+                    selectedCell = null;
+                    validMoves = [];
+                } else if (isCurrentSidePiece) {
+                    selectedCell = [row, col];
+                    loadValidMoves(row, col);
+                } else {
+                    selectedCell = null;
+                    validMoves = [];
+                    renderBoard();
+                }
+            } else if (isCurrentSidePiece) {
+                selectedCell = [row, col];
+                loadValidMoves(row, col);
+            }
+        }
+
+        function loadValidMoves(row, col) {
+            // 使用新的 API 获取特定位置的合法走法
+            fetch(`/api/moves/${row}/${col}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.moves) {
+                        validMoves = data.moves;
+                    } else {
+                        validMoves = [];
+                        if (data.message) {
+                            console.log(data.message);
+                        }
+                    }
+                    renderBoard();
+                })
+                .catch(err => {
+                    console.error('获取合法走法失败:', err);
+                    validMoves = [];
+                    renderBoard();
+                });
+        }
+
+        function isValidMove(move) {
+            return validMoves.some(m => 
+                m[0][0] === move[0][0] && m[0][1] === move[0][1] &&
+                m[1][0] === move[1][0] && m[1][1] === move[1][1]
+            );
+        }
+
+
+        function makeMove(move) {
+            // 先立即显示玩家的走法（不显示loading）
+            const url = (gameMode === 'pvp_online') ? '/api/room/move' : '/api/move';
+            const payload = (gameMode === 'pvp_online')
+                ? { room_id: roomId, token: playerToken, from: move[0], to: move[1] }
+                : { from: move[0], to: move[1] };
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(r => {
+                if (!r.ok) {
+                    return r.json().then(data => {
+                        throw new Error(data.message || '请求失败');
+                    });
+                }
+                return r.json();
+            })
+            .then(data => {
+                if (data.status === 'error') {
+                    alert(data.message || '操作失败');
+                    return;
+                }
+                
+                // 立即更新棋盘显示玩家的走法
+                board = data.board;
+                currentTurn = data.turn;
+                gameOver = data.game_over;
+                hintMove = null;
+                
+                // 记录这一步棋用于显示高亮
+                lastMove = {
+                    from: move[0],
+                    to: move[1]
+                };
+                
+                // 添加移动动画到目标棋子
+                setTimeout(() => {
+                    const targetPiece = document.querySelector(`[data-row="${move[1][0]}"][data-col="${move[1][1]}"]`);
+                    if (targetPiece) {
+                        targetPiece.classList.add('moving');
+                        setTimeout(() => targetPiece.classList.remove('moving'), 400);
+                    }
+                }, 50);
+                
+                if (gameOver) {
+                    const winner = data.winner === 'RED' ? '红方' : '黑方';
+                    document.getElementById('message').textContent = `${winner}获胜！`;
+                    document.getElementById('message').className = 'message winner';
+                } else {
+                    document.getElementById('message').textContent = '';
+                }
+                
+                renderBoard();
+                updateTurnInfo();
+                updateUndoButton();
+                checkForCheck();
+                
+                // 如果显示热力图，更新热力图
+                if (showHeatmap) {
+                    loadHeatmap();
+                }
+                
+                // 如果开启迷雾模式，更新视野（玩家移动后视野会改变）
+                if (fogOfWar) {
+                    setTimeout(() => {
+                        loadVisibility();
+                    }, 100);
+                }
+                
+                // 如果开启迷雾模式，更新视野（玩家移动后视野会改变）
+                if (fogOfWar) {
+                    setTimeout(() => {
+                        loadVisibility();
+                    }, 100);
+                }
+                
+                // 如果游戏未结束且需要AI走，异步请求AI走法（仅人机）
+                if (!gameOver && gameMode === 'pve' && data.needs_ai_move) {
+                    requestAIMove();
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert(err.message || '移动失败，请重试');
+            });
+        }
+        
+        function requestAIMove() {
+            // 显示AI思考提示
+            document.getElementById('loading').style.display = 'block';
+            const personalityName = personalities[currentPersonality]?.name || 'AI';
+            document.getElementById('message').textContent = `${personalityName} 思考中...`;
+            
+            fetch('/api/ai-move', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    personality: currentPersonality
+                })
+            })
+            .then(r => {
+                if (!r.ok) {
+                    return r.json().then(data => {
+                        throw new Error(data.message || 'AI 走法失败');
+                    });
+                }
+                return r.json();
+            })
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.status === 'error') {
+                    alert(data.message || 'AI 走法失败');
+                    return;
+                }
+                
+                // 更新棋盘显示AI的走法
+                board = data.board;
+                currentTurn = data.turn;
+                gameOver = data.game_over;
+                hintMove = null;
+                
+                // 记录AI的走法用于显示高亮
+                if (data.ai_move) {
+                    lastMove = {
+                        from: data.ai_move.from,
+                        to: data.ai_move.to
+                    };
+                    
+                    // 添加AI移动动画
+                    setTimeout(() => {
+                        const targetPiece = document.querySelector(`[data-row="${data.ai_move.to[0]}"][data-col="${data.ai_move.to[1]}"]`);
+                        if (targetPiece) {
+                            targetPiece.classList.add('moving');
+                            setTimeout(() => targetPiece.classList.remove('moving'), 400);
+                        }
+                    }, 50);
+                }
+                
+                if (gameOver) {
+                    const winner = data.winner === 'RED' ? '红方' : '黑方';
+                    document.getElementById('message').textContent = `${winner}获胜！`;
+                    document.getElementById('message').className = 'message winner';
+                } else {
+                    document.getElementById('message').textContent = '';
+                }
+                
+                if (data.ai_move) {
+                    console.log('AI 走法:', data.ai_move);
+                }
+                
+                renderBoard();
+                updateTurnInfo();
+                updateUndoButton();
+                checkForCheck();
+                
+                // 如果开启迷雾模式，更新视野（AI移动后视野会改变）
+                if (fogOfWar) {
+                    setTimeout(() => {
+                        loadVisibility();
+                    }, 100);
+                }
+            })
+            .catch(err => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('message').textContent = '';
+                console.error('Error:', err);
+                alert(err.message || 'AI 走法失败，请重试');
+            });
+        }
+
+        function undoMove() {
+            if (gameOver) {
+                alert('游戏已结束，无法悔棋');
+                return;
+            }
+            
+            if (!confirm('确定要悔棋吗？')) {
+                return;
+            }
+            
+            fetch('/api/undo', { method: 'POST' })
+                .then(r => {
+                    if (!r.ok) {
+                        return r.json().then(data => {
+                            throw new Error(data.message || '悔棋失败');
+                        });
+                    }
+                    return r.json();
+                })
+                .then(data => {
+                    if (data.status === 'error') {
+                        alert(data.message || '悔棋失败');
+                        return;
+                    }
+                    
+                    board = data.board;
+                    currentTurn = data.turn;
+                    gameOver = data.game_over;
+                    selectedCell = null;
+                    validMoves = [];
+                    
+                    // 清除消息
+                    document.getElementById('message').textContent = '';
+                    document.getElementById('message').className = 'message';
+                    
+                    renderBoard();
+                    updateTurnInfo();
+                    updateUndoButton();
+                    checkForCheck();
+                    
+                    // 显示悔棋成功消息
+                    if (data.message) {
+                        const msgEl = document.getElementById('message');
+                        msgEl.textContent = data.message;
+                        msgEl.className = 'message';
+                        setTimeout(() => {
+                            msgEl.textContent = '';
+                        }, 2000);
+                    }
+                })
+                .catch(err => {
+                    console.error('Error:', err);
+                    alert(err.message || '悔棋失败，请重试');
+                });
+        }
+        
+        function updateUndoButton() {
+            // 更新悔棋按钮状态（可以根据需要禁用/启用）
+            const undoBtn = document.getElementById('undoBtn');
+            if (gameOver || !board || board.length === 0) {
+                undoBtn.disabled = true;
+            } else {
+                undoBtn.disabled = false;
+            }
+        }
+
+        // 提示功能：请求后台基于可见信息给出推荐走法
+        function showHint() {
+            if (gameOver || currentTurn !== 'RED') {
+                alert('提示仅在玩家回合且游戏未结束时可用');
+                return;
+            }
+            fetch('/api/hint')
+                .then(r => {
+                    if (!r.ok) {
+                        return r.json().then(d => { throw new Error(d.message || '获取提示失败'); });
+                    }
+                    return r.json();
+                })
+                .then(data => {
+                    if (data.status !== 'success' || !data.hint) {
+                        throw new Error(data.message || '没有可用提示');
+                    }
+                    hintMove = data.hint;
+                    document.getElementById('message').textContent = '提示：高亮位置为推荐走法';
+                    renderBoard();
+                })
+                .catch(err => {
+                    console.error('Hint error:', err);
+                    alert(err.message || '获取提示失败');
+                    hintMove = null;
+                });
+        }
+
+        // ==================== 音乐功能 ====================
+        let bgMusic = null;
+        let currentMusicIndex = 0;
+        let isPlaying = false;
+        
+        // 背景音乐列表（可以使用在线音乐或本地文件）
+        // 注意：需要替换为实际可用的音乐文件路径
+        // 
+        // 使用方法：
+        // 1. 将音乐文件（MP3/OGG/WAV）放入 assets/sounds/ 目录
+        // 2. 在下面的数组中添加文件路径，例如：'/static/sounds/你的音乐文件名.mp3'
+        // 3. 重启服务器即可使用
+        //
+        const musicList = [
+            // 背景音乐列表
+            // 注意：文件名中的空格和特殊字符会被自动编码
+            '/static/sounds/Disney _ Shakira - Zoo (From _Zootopia 2__Soundtrack Version).flac',
+            '/static/sounds/Ni_Co - Bleeding Love.flac',
+            
+            // 可以添加更多音乐文件（推荐使用 MP3 格式以获得更好的浏览器兼容性）
+            // '/static/sounds/bg_music_3.mp3',
+        ];
+        
+        function initMusic() {
+            // 创建音频元素
+            bgMusic = new Audio();
+            bgMusic.loop = true;
+            bgMusic.volume = 0.5;
+            
+            // 如果音乐列表为空，使用静音模式
+            if (musicList.length > 0) {
+                // 对文件名进行 URL 编码，处理空格和特殊字符
+                const musicUrl = encodeURI(musicList[currentMusicIndex]);
+                bgMusic.src = musicUrl;
+            } else {
+                // 使用静音模式
+                console.log('音乐文件未配置，使用静音模式');
+                // 可以在这里添加一个简单的音调生成器作为默认音乐
+            }
+            
+            // 更新音量显示
+            updateVolumeDisplay();
+            
+            // 监听音频事件
+            bgMusic.addEventListener('ended', function() {
+                if (musicList.length > 0) {
+                    nextMusic();
+                }
+            });
+            
+            bgMusic.addEventListener('error', function(e) {
+                console.log('音乐加载失败:', e);
+            });
+        }
+        
+        function toggleMusic() {
+            if (!bgMusic) {
+                initMusic();
+            }
+            
+            const btn = document.getElementById('playPauseBtn');
+            
+            if (isPlaying) {
+                bgMusic.pause();
+                btn.textContent = '播放';
+                btn.classList.remove('active');
+                isPlaying = false;
+            } else {
+                // 浏览器可能阻止自动播放，需要用户交互
+                if (musicList.length === 0) {
+                    alert('暂无音乐文件，请在 assets/sounds 目录添加音乐文件');
+                    return;
+                }
+                
+                bgMusic.play().then(() => {
+                    btn.textContent = '暂停';
+                    btn.classList.add('active');
+                    isPlaying = true;
+                }).catch(err => {
+                    console.log('播放失败:', err);
+                    alert('无法播放音乐，请检查浏览器设置或音乐文件路径');
+                });
+            }
+        }
+        
+        function changeMusic() {
+            if (musicList.length <= 1) {
+                alert('只有一首音乐或暂无音乐');
+                return;
+            }
+            
+            if (bgMusic && isPlaying) {
+                bgMusic.pause();
+            }
+            
+            currentMusicIndex = (currentMusicIndex + 1) % musicList.length;
+            
+            if (bgMusic) {
+                // 对文件名进行 URL 编码
+                const musicUrl = encodeURI(musicList[currentMusicIndex]);
+                bgMusic.src = musicUrl;
+                bgMusic.load(); // 重新加载新音乐
+                if (isPlaying) {
+                    bgMusic.play().catch(err => {
+                        console.log('切换音乐失败:', err);
+                    });
+                }
+            } else {
+                initMusic();
+            }
+        }
+        
+        function nextMusic() {
+            if (musicList.length <= 1) return;
+            
+            currentMusicIndex = (currentMusicIndex + 1) % musicList.length;
+            if (bgMusic) {
+                // 对文件名进行 URL 编码
+                const musicUrl = encodeURI(musicList[currentMusicIndex]);
+                bgMusic.src = musicUrl;
+                bgMusic.load();
+                if (isPlaying) {
+                    bgMusic.play().catch(err => {
+                        console.log('播放下一首失败:', err);
+                    });
+                }
+            }
+        }
+        
+        function setVolume(value) {
+            const volume = value / 100;
+            if (bgMusic) {
+                bgMusic.volume = volume;
+            }
+            updateVolumeDisplay();
+            updateMenuVolumeDisplay(value);
+        }
+        
+        function updateVolumeDisplay() {
+            const volumeValue = document.getElementById('volumeValue');
+            if (bgMusic) {
+                const percent = Math.round(bgMusic.volume * 100);
+                volumeValue.textContent = percent + '%';
+                document.getElementById('volumeSlider').value = percent;
+            }
+        }
+        
+        // ==================== 菜单功能 ====================
+        let currentPersonality = 'master'; // 默认AI个性
+        let personalities = {}; // AI个性配置
+        let showHeatmap = false; // 是否显示热力图
+        let heatmapData = null; // 热力图数据（control_map）
+        let redControlData = null; // 红方控制力数据
+        let blackControlData = null; // 黑方控制力数据
+        // 注意：fogOfWar 和 visibilityData 已在上面定义
+        
+        function toggleMenu() {
+            const overlay = document.getElementById('menuOverlay');
+            const panel = document.getElementById('menuPanel');
+            overlay.classList.toggle('show');
+            panel.classList.toggle('show');
+        }
+        
+        function closeMenu() {
+            const overlay = document.getElementById('menuOverlay');
+            const panel = document.getElementById('menuPanel');
+            overlay.classList.remove('show');
+            panel.classList.remove('show');
+        }
+        
+        function loadPersonalities() {
+            // 加载AI个性配置
+            return fetch('/api/personalities')
+                .then(r => r.json())
+                .then(data => {
+                    personalities = data.personalities;
+                    currentPersonality = data.current || 'master';
+                    renderPersonalitySelector();
+                })
+                .catch(err => {
+                    console.error('加载AI个性失败:', err);
+                    // 使用默认配置
+                    personalities = {
+                        'rookie': {name: '初出茅庐的菜鸟', description: '新手级别，容易犯错'},
+                        'berserker': {name: '杀气腾腾的莽夫', description: '疯狂进攻，防守薄弱'},
+                        'defender': {name: '固若金汤的乌龟', description: '防守严密，进攻缓慢'},
+                        'master': {name: '深不可测的大师', description: '均衡强大，滴水不漏'}
+                    };
+                    renderPersonalitySelector();
+                });
+        }
+        
+        function renderPersonalitySelector() {
+            const selector = document.getElementById('personalitySelector');
+            if (!selector) return;
+            
+            selector.innerHTML = '';
+            
+            const personalityList = [
+                {key: 'rookie', icon: '🌱'},
+                {key: 'berserker', icon: '⚔️'},
+                {key: 'defender', icon: '🛡️'},
+                {key: 'master', icon: '👑'}
+            ];
+            
+            personalityList.forEach(p => {
+                const config = personalities[p.key] || {name: p.key, description: ''};
+                const option = document.createElement('div');
+                option.className = `difficulty-option ${currentPersonality === p.key ? 'active' : ''}`;
+                option.dataset.personality = p.key;
+                option.onclick = () => setPersonality(p.key);
+                option.innerHTML = `
+                    <strong>${p.icon} ${config.name}</strong>
+                    <div style="font-size: 12px; margin-top: 5px; color: #666;">${config.description}</div>
+                `;
+                selector.appendChild(option);
+            });
+        }
+        
+        function setPersonality(personality) {
+            currentPersonality = personality;
+            
+            // 更新UI
+            document.querySelectorAll('.difficulty-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            const active = document.querySelector(`[data-personality="${personality}"]`);
+            if (active) {
+                active.classList.add('active');
+            }
+            
+            // 保存到 localStorage
+            localStorage.setItem('aiPersonality', personality);
+            
+            // 如果游戏已开始，需要重新初始化
+            if (confirm(`确定要切换AI对手为"${personalities[personality]?.name || personality}"吗？这将重新开始游戏。`)) {
+                initGame();
+            }
+        }
+        
+        function loadPersonality() {
+            const saved = localStorage.getItem('aiPersonality');
+            if (saved && personalities[saved]) {
+                currentPersonality = saved;
+            }
+            renderPersonalitySelector();
+        }
+        
+        function updateMenuVolumeDisplay(value) {
+            const menuVolumeValue = document.getElementById('menuVolumeValue');
+            if (menuVolumeValue) {
+                menuVolumeValue.textContent = value + '%';
+            }
+        }
+        
+        function showHelp() {
+            const helpText = `中国象棋游戏规则：
+
+1. 红方先手，黑方（AI）后手
+2. 点击棋子选中，再点击目标位置移动
+3. 绿色圆点表示可以移动的位置
+4. 将死对方将/帅即可获胜
+
+棋子走法：
+- 车：直线移动，不能越子
+- 马：走"日"字，不能蹩马脚
+- 相/象：走"田"字，不能过河，不能塞象眼
+- 士/仕：只能在九宫格内斜走
+- 将/帅：只能在九宫格内直走
+- 炮：直线移动，吃子需要隔一个棋子
+- 兵/卒：只能前进，过河后可横移
+
+悔棋功能：
+- 可以撤销最近的一步或两步
+- 游戏结束后无法悔棋`;
+            alert(helpText);
+        }
+        
+        function showAbout() {
+            const aboutText = `中国象棋人机对战
+
+版本: 1.0
+开发: Python + Flask + JavaScript
+
+功能特点：
+- 完整的中国象棋规则实现
+- AI 对手（Minimax + Alpha-Beta 剪枝）
+- 悔棋功能
+- 背景音乐
+- 多种难度选择
+
+技术栈：
+- 后端: Python, Flask
+- 前端: HTML5, Canvas, JavaScript
+- AI: Minimax 算法
+
+享受游戏！`;
+            alert(aboutText);
+        }
+        
+        // 更新音乐状态显示
+        function updateMusicStatus() {
+            const statusEl = document.getElementById('musicStatus');
+            if (statusEl) {
+                statusEl.textContent = isPlaying ? '播放中' : '已暂停';
+            }
+        }
+        
+        // 修改 toggleMusic 以更新状态
+        const originalToggleMusic = toggleMusic;
+        toggleMusic = function() {
+            originalToggleMusic();
+            setTimeout(updateMusicStatus, 100);
+        };
+        
+        // 同步菜单音量滑块
+        function syncMenuVolumeSlider() {
+            const menuSlider = document.getElementById('menuVolumeSlider');
+            const mainSlider = document.getElementById('volumeSlider');
+            if (menuSlider && mainSlider) {
+                menuSlider.value = mainSlider.value;
+                updateMenuVolumeDisplay(mainSlider.value);
+            }
+        }
+
+        // 初始化音乐（延迟加载，避免自动播放被阻止）
+        window.addEventListener('load', function() {
+            initMusic();
+            loadPersonalities().then(() => {
+                loadPersonality(); // 加载保存的个性选择
+            });
+            loadHeatmapSetting(); // 加载热力图设置
+            loadFogOfWarSetting(); // 加载迷雾模式设置
+            updateMusicStatus();
+            syncMenuVolumeSlider();
+        });
+
+        // 初始化游戏
+        applyModeButtons();
+        initGame();
+    </script>
+</body>
+</html>

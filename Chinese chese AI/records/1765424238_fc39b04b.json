@@ -1,0 +1,131 @@
+{
+  "id": "1765424238_fc39b04b",
+  "timestamp": 1765424238,
+  "date": "2025-12-11 03:37:18",
+  "mode": "pve",
+  "winner": "BLACK",
+  "red_player": "Player",
+  "black_player": "AI/Player",
+  "moves": [
+    {
+      "from": [
+        6,
+        2
+      ],
+      "to": [
+        5,
+        2
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        1
+      ],
+      "to": [
+        9,
+        1
+      ],
+      "captured": "N",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        6,
+        4
+      ],
+      "to": [
+        5,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        7
+      ],
+      "to": [
+        9,
+        7
+      ],
+      "captured": "N",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        5,
+        4
+      ],
+      "to": [
+        4,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        9,
+        1
+      ],
+      "to": [
+        9,
+        3
+      ],
+      "captured": "A",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        5,
+        2
+      ],
+      "to": [
+        4,
+        2
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        9,
+        3
+      ],
+      "to": [
+        9,
+        0
+      ],
+      "captured": "R",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        4,
+        2
+      ],
+      "to": [
+        3,
+        2
+      ],
+      "captured": "p",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        9,
+        0
+      ],
+      "to": [
+        9,
+        4
+      ],
+      "captured": "K",
+      "turn": "BLACK"
+    }
+  ]
+}

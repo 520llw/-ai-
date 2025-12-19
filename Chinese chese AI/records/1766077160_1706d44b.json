@@ -1,0 +1,311 @@
+{
+  "id": "1766077160_1706d44b",
+  "timestamp": 1766077160,
+  "date": "2025-12-18 16:59:20",
+  "mode": "pve",
+  "winner": "RED",
+  "red_player": "Player",
+  "black_player": "AI/Player",
+  "moves": [
+    {
+      "from": [
+        6,
+        6
+      ],
+      "to": [
+        5,
+        6
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        1,
+        0
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        9,
+        7
+      ],
+      "to": [
+        7,
+        6
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        1
+      ],
+      "to": [
+        9,
+        1
+      ],
+      "captured": "N",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        9,
+        0
+      ],
+      "to": [
+        9,
+        1
+      ],
+      "captured": "c",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        7
+      ],
+      "to": [
+        2,
+        4
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        7,
+        1
+      ],
+      "to": [
+        7,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        4
+      ],
+      "to": [
+        1,
+        4
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        7,
+        4
+      ],
+      "to": [
+        3,
+        4
+      ],
+      "captured": "p",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        1,
+        4
+      ],
+      "to": [
+        6,
+        4
+      ],
+      "captured": "P",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        7,
+        6
+      ],
+      "to": [
+        5,
+        5
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        3,
+        0
+      ],
+      "to": [
+        4,
+        0
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        5,
+        5
+      ],
+      "to": [
+        3,
+        6
+      ],
+      "captured": "p",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        0,
+        1
+      ],
+      "to": [
+        2,
+        2
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        3,
+        4
+      ],
+      "to": [
+        5,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        1,
+        0
+      ],
+      "to": [
+        0,
+        0
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        3,
+        6
+      ],
+      "to": [
+        1,
+        7
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        0,
+        8
+      ],
+      "to": [
+        1,
+        8
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        1,
+        7
+      ],
+      "to": [
+        2,
+        5
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        1,
+        8
+      ],
+      "to": [
+        1,
+        5
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        2,
+        5
+      ],
+      "to": [
+        3,
+        3
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        2
+      ],
+      "to": [
+        0,
+        1
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        7,
+        7
+      ],
+      "to": [
+        3,
+        7
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        0,
+        1
+      ],
+      "to": [
+        2,
+        0
+      ],
+      "captured": ".",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        3,
+        7
+      ],
+      "to": [
+        3,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    }
+  ]
+}

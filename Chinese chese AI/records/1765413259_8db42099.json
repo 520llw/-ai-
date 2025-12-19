@@ -1,0 +1,155 @@
+{
+  "id": "1765413259_8db42099",
+  "timestamp": 1765413259,
+  "date": "2025-12-11 00:34:19",
+  "mode": "pve",
+  "winner": "BLACK",
+  "red_player": "Player",
+  "black_player": "AI/Player",
+  "moves": [
+    {
+      "from": [
+        6,
+        4
+      ],
+      "to": [
+        5,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        1
+      ],
+      "to": [
+        9,
+        1
+      ],
+      "captured": "N",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        5,
+        4
+      ],
+      "to": [
+        4,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        2,
+        7
+      ],
+      "to": [
+        9,
+        7
+      ],
+      "captured": "N",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        4,
+        4
+      ],
+      "to": [
+        3,
+        4
+      ],
+      "captured": "p",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        9,
+        1
+      ],
+      "to": [
+        9,
+        3
+      ],
+      "captured": "A",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        9,
+        4
+      ],
+      "to": [
+        9,
+        3
+      ],
+      "captured": "c",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        9,
+        7
+      ],
+      "to": [
+        9,
+        5
+      ],
+      "captured": "A",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        3,
+        4
+      ],
+      "to": [
+        2,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        9,
+        5
+      ],
+      "to": [
+        9,
+        8
+      ],
+      "captured": "R",
+      "turn": "BLACK"
+    },
+    {
+      "from": [
+        2,
+        4
+      ],
+      "to": [
+        1,
+        4
+      ],
+      "captured": ".",
+      "turn": "RED"
+    },
+    {
+      "from": [
+        9,
+        8
+      ],
+      "to": [
+        9,
+        3
+      ],
+      "captured": "K",
+      "turn": "BLACK"
+    }
+  ]
+}
